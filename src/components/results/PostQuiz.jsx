@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, track } from "../../api";
+import { useI18n } from "../../i18n/I18nProvider";
+import LocaleLink from "../LocaleLink";
+import SocialProof from "./SocialProof";
+import Calculating from "./Calculating";
+import EmailCapture from "./EmailCapture";
+import Offer from "./Offer";
+import "./results.css";
+
+const STORAGE_KEY = "yourIQ.postQuiz";
+const RESUME_WINDOW_MS = 60 * 60 * 1000;
+
+/** The post-quiz state saved for this tab, if it's recent enough to resume. */
+export function loadPostQuiz() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+    return saved && Date.now() - saved.savedAt < RESUME_WINDOW_MS ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function persist(state) {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, savedAt: Date.now() }));
+  } catch {
+    // Private mode etc.: the flow still works, it just won't survive a refresh.
+  }
+}
+
+/**
+ * After the last question: social proof -> "calculating" -> email -> offer.
+ * `initial` holds the quiz result ({ answers, correct, total, seconds, iq })
+ * plus, when resumed, the stage, attemptId and email.
+ */
+export default function PostQuiz({ initial }) {
+  const { lang } = useI18n();
+  const [state, setState] = useState(() => ({ stage: "proof", ...initial }));
+  const attemptPromise = useRef(null);
+
+  const update = useCallback((patch) => {
+    setState((prev) => {
+      const next = { ...prev, ...patch };
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  // Save the attempt once; later steps wait on this promise for its id.
+  const saveAttempt = useCallback(() => {
+    if (!attemptPromise.current) {
+      attemptPromise.current = state.attemptId
+        ? Promise.resolve(state.attemptId)
+        : api("/me/quiz-attempts", {
+            method: "POST",
+            body: {
+              answers: state.answers,
+              correct: state.correct,
+              total: state.total,
+              durationSeconds: state.seconds,
+              lang,
+            },
+          }).then((res) => {
+            update({ attemptId: res.id });
+            return res.id;
+          });
+      // If saving failed, the next caller retries.
+      attemptPromise.current.catch(() => {
+        attemptPromise.current = null;
+      });
+    }
+    return attemptPromise.current;
+  }, [state, lang, update]);
+
+  useEffect(() => {
+    persist(state);
+    saveAttempt().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    track("funnel_step", { stage: state.stage });
+    window.scrollTo(0, 0);
+  }, [state.stage]);
+
+  let screen;
+  if (state.stage === "proof") {
+    screen = <SocialProof onNext={() => update({ stage: "calculating" })} />;
+  } else if (state.stage === "calculating") {
+    screen = <Calculating onDone={() => update({ stage: "email" })} />;
+  } else if (state.stage === "email") {
+    screen = (
+      <EmailCapture
+        initialEmail={state.email}
+        getAttemptId={saveAttempt}
+        onDone={(email) => update({ stage: "offer", email })}
+      />
+    );
+  } else {
+    screen = <Offer iq={state.iq} getAttemptId={saveAttempt} />;
+  }
+
+  return (
+    <div className="pq">
+      <header className="pq-header">
+        <div className="pq-wrap">
+          <LocaleLink to="/" className="brand" aria-label="Home">
+            <img className="brand-logo" src="/assets/logo.svg" alt="" width="28" height="28" />
+            <span className="brand-text">yourIQ</span>
+          </LocaleLink>
+        </div>
+      </header>
+      <main className="pq-main">{screen}</main>
+    </div>
+  );
+}

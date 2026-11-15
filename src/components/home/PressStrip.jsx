@@ -7,7 +7,7 @@ const BRANDS = [
   { file: "yahoo-finance.svg", name: "Yahoo Finance", width: 107 },
 ];
 
-function BrandList({ hidden }) {
+export function BrandList({ hidden }) {
   return (
     <ul className="press-track-list" aria-hidden={hidden || undefined}>
       {BRANDS.map((brand) => (

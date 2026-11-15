@@ -1,5 +1,6 @@
-import { useI18n } from "../../i18n/I18nProvider";
+import { fill, useI18n } from "../../i18n/I18nProvider";
 import LocaleLink from "../../components/LocaleLink";
+import { OFFER } from "../../config/offer";
 
 export default function Pricing() {
   const { t } = useI18n();
@@ -11,7 +12,7 @@ export default function Pricing() {
         <p>
           {t(
             "pricing.subtitle",
-            "Start with a 7-day trial and get full access. Cancel anytime.",
+            "Get full access for your first month at $1. Cancel anytime.",
           )}
         </p>
         <ul className="check-list compact">
@@ -37,22 +38,25 @@ export default function Pricing() {
         <div className="price-row">
           <div>
             <span>{t("pricing.today", "Today")}</span>
-            <strong>$1.00</strong>
-            <small>{t("pricing.trial", "7-day trial")}</small>
+            <strong>{OFFER.firstPriceLong}</strong>
+            <small>{t("pricing.trial", "first month")}</small>
           </div>
           <div>
             <span>{t("pricing.then", "Then")}</span>
-            <strong>$29.99</strong>
-            <small>{t("pricing.period", "every 28 days")}</small>
+            <strong>{OFFER.renewalPriceLong}</strong>
+            <small>{t("pricing.period", "every month")}</small>
           </div>
         </div>
         <LocaleLink to="/quiz" className="btn btn-primary full">
           {t("pricing.cta", "Start My IQ Test")}
         </LocaleLink>
         <p>
-          {t(
-            "pricing.note",
-            "Your $1.00 trial lasts 7 days. Unless you cancel before it ends, your subscription renews automatically at $29.99 every 28 days.",
+          {fill(
+            t(
+              "pricing.note",
+              "Your first month costs {first}. Unless you cancel before it ends, your membership renews automatically at {renewal} every month.",
+            ),
+            { first: OFFER.firstPriceLong, renewal: OFFER.renewalPriceLong },
           )}
         </p>
       </div>

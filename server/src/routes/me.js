@@ -1,0 +1,89 @@
+import { Hono } from "hono";
+import { sql } from "../db.js";
+import { estimateIq } from "../iq.js";
+import { recordEvent } from "./events.js";
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** True when the subscription currently grants member access. */
+export function hasAccess(sub) {
+  if (!sub) return false;
+  if (sub.status === "active" || sub.status === "past_due") {
+    return !sub.current_period_end || sub.current_period_end > new Date();
+  }
+  // Canceled members keep access until the end of the period they paid for.
+  if (sub.status === "canceled") {
+    return !!sub.current_period_end && sub.current_period_end > new Date();
+  }
+  return false;
+}
+
+export const me = new Hono();
+
+me.get("/", async (c) => {
+  const user = c.get("user");
+  if (!user) return c.json({ user: null });
+  const [sub] = await sql`
+    SELECT status, plan, current_period_end, started_at, canceled_at
+    FROM subscriptions WHERE user_id = ${user.id}`;
+  const isMember = hasAccess(sub);
+  // The score is part of what members pay for, so only members get it.
+  const [latest] = isMember
+    ? await sql`SELECT iq, correct, total, created_at FROM quiz_attempts
+                WHERE user_id = ${user.id} AND iq IS NOT NULL
+                ORDER BY created_at DESC LIMIT 1`
+    : [];
+  return c.json({
+    user,
+    subscription: sub ?? null,
+    isMember,
+    latestResult: latest ?? null,
+  });
+});
+
+/** Saves a finished quiz for this browser (and user, if signed in). */
+me.post("/quiz-attempts", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const answers = body?.answers;
+  const correct = Number(body?.correct);
+  const total = Number(body?.total);
+  if (
+    !answers || typeof answers !== "object" ||
+    JSON.stringify(answers).length > 5000 ||
+    !Number.isInteger(correct) || !Number.isInteger(total) ||
+    correct < 0 || total <= 0 || correct > total || total > 200
+  ) {
+    return c.json({ error: "invalid_attempt" }, 400);
+  }
+  const duration = Number.isInteger(body.durationSeconds) ? body.durationSeconds : null;
+  const lang = typeof body.lang === "string" ? body.lang.slice(0, 5) : null;
+  const iq = estimateIq(correct, total);
+  const user = c.get("user");
+
+  const [row] = await sql`
+    INSERT INTO quiz_attempts (visitor_id, user_id, answers, correct, total, duration_seconds, lang, iq, email)
+    VALUES (${c.get("visitorId")}, ${user?.id ?? null}, ${sql.json(answers)},
+            ${correct}, ${total}, ${duration}, ${lang}, ${iq}, ${user?.email ?? null})
+    RETURNING id`;
+  await recordEvent(c, "quiz_complete", { props: { correct, total, duration, iq } });
+  return c.json({ id: row.id, iq });
+});
+
+/** The email a visitor gives after the quiz ("where should we send it?"). */
+me.post("/quiz-attempts/:id/email", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req.json().catch(() => ({}));
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!EMAIL_RE.test(email) || email.length > 254) {
+    return c.json({ error: "invalid_email" }, 400);
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ error: "not_found" }, 404);
+
+  const updated = await sql`
+    UPDATE quiz_attempts SET email = ${email}
+    WHERE id = ${id} AND visitor_id = ${c.get("visitorId")}
+    RETURNING id`;
+  if (updated.length === 0) return c.json({ error: "not_found" }, 404);
+  await recordEvent(c, "email_captured", { props: { attemptId: id } });
+  return c.json({ ok: true });
+});

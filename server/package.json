@@ -1,0 +1,19 @@
+{
+  "name": "iqsona-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "start": "node src/index.js",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.8",
+    "hono": "^4.13.18",
+    "postgres": "^3.4.7"
+  }
+}
