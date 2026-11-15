@@ -4,7 +4,7 @@ Node (Hono) + Postgres. Handles login (one-time email codes), analytics events,
 quiz attempts, subscriptions/payments and the `/admin` endpoints.
 
 ```
-browser ── iqsona.com (Cloudflare Worker) ──/api/*──> api.iqsona.com (Caddy on VPS) ──> iqsona-api :8093 ──> iqsona-pg
+browser ── iqsona.com (Cloudflare Worker) ──/api/*──> api.iqsona.com (Caddy on VPS) ──> iqsona-api :8094 ──> iqsona-pg
                                                           ^
 UPay payment notifications ───────────────────────────────┘  /api/payments/upay/ipn?key=...
 ```
@@ -34,7 +34,7 @@ Lives in `/home/deploy/projects/iqsona` like the other projects on the box.
    ```
    api.iqsona.com {
    	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-   	reverse_proxy 127.0.0.1:8093
+   	reverse_proxy 127.0.0.1:8094
    }
    ```
 5. Cloudflare: `npx wrangler secret put PROXY_SECRET` (same value as the API's), then deploy the site.
