@@ -1,0 +1,40 @@
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { sql } from "./db.js";
+import { clientInfo, session, visitor } from "./middleware.js";
+import { admin } from "./routes/admin.js";
+import { auth } from "./routes/auth.js";
+import { checkout } from "./routes/checkout.js";
+import { events } from "./routes/events.js";
+import { me } from "./routes/me.js";
+import { upay } from "./routes/upay.js";
+
+/** The API as a Hono app. index.js serves it; the tests call it directly. */
+export const app = new Hono().basePath("/api");
+
+app.get("/health", async (c) => {
+  await sql`SELECT 1`;
+  return c.json({ ok: true });
+});
+
+// Payment providers call this directly; no visitor cookie or session.
+app.use("/payments/*", clientInfo);
+app.route("/payments/upay", upay);
+
+app.use("*", clientInfo, visitor, session);
+app.route("/auth", auth);
+app.route("/events", events);
+app.route("/me", me);
+app.route("/checkout", checkout);
+app.route("/admin", admin);
+
+app.notFound((c) => c.json({ error: "not_found" }, 404));
+app.onError((err, c) => {
+  // Deliberate HTTP errors from middleware, e.g. bodyLimit's 413.
+  if (err instanceof HTTPException) {
+    const error = err.status === 413 ? "payload_too_large" : "bad_request";
+    return c.json({ error }, err.status);
+  }
+  console.error(err);
+  return c.json({ error: "server_error" }, 500);
+});

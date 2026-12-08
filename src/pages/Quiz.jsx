@@ -3,7 +3,6 @@ import { track } from "../api";
 import LocaleLink from "../components/LocaleLink";
 import { fill, useI18n } from "../i18n/I18nProvider";
 import { quizFlow } from "../quiz/quizData";
-import { estimateIq } from "../quiz/iq";
 import PostQuiz, { loadPostQuiz } from "../components/results/PostQuiz";
 import ChoiceQuestion from "../components/quiz/ChoiceQuestion";
 import PictureQuestion from "../components/quiz/PictureQuestion";
@@ -48,18 +47,11 @@ export default function Quiz() {
     return () => document.body.classList.remove("quiz-body");
   }, [post]);
 
-  // Hand the result over to the post-quiz flow, which saves it.
+  // Hand the answers over to the post-quiz flow, which sends them to the
+  // server. The browser never scores the quiz: the answer key is server-only.
   useEffect(() => {
     if (!finished || post) return;
-    const scored = questions.filter((s) => s.correct !== null);
-    const correct = scored.filter((s) => answers[s.id] === s.correct).length;
-    setPost({
-      answers,
-      correct,
-      total: scored.length,
-      seconds,
-      iq: estimateIq(correct, scored.length),
-    });
+    setPost({ answers, seconds });
   }, [finished, post, answers, seconds]);
 
   useEffect(() => {

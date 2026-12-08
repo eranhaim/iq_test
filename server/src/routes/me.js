@@ -1,6 +1,7 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { sql } from "../db.js";
-import { estimateIq } from "../iq.js";
+import { scoreAnswers } from "../quiz/scoring.js";
 import { recordEvent } from "./events.js";
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,32 +42,50 @@ me.get("/", async (c) => {
   });
 });
 
-/** Saves a finished quiz for this browser (and user, if signed in). */
-me.post("/quiz-attempts", async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const answers = body?.answers;
-  const correct = Number(body?.correct);
-  const total = Number(body?.total);
-  if (
-    !answers || typeof answers !== "object" ||
-    JSON.stringify(answers).length > 5000 ||
-    !Number.isInteger(correct) || !Number.isInteger(total) ||
-    correct < 0 || total <= 0 || correct > total || total > 200
-  ) {
-    return c.json({ error: "invalid_attempt" }, 400);
-  }
-  const duration = Number.isInteger(body.durationSeconds) ? body.durationSeconds : null;
-  const lang = typeof body.lang === "string" ? body.lang.slice(0, 5) : null;
-  const iq = estimateIq(correct, total);
-  const user = c.get("user");
+/** At most this many saved attempts per browser (or account) per day. */
+export const MAX_ATTEMPTS_PER_DAY = 10;
 
+/**
+ * Saves a finished quiz for this browser (and user, if signed in).
+ *
+ * The client sends only its answers. The server checks them against the
+ * answer key and computes the score itself; any score fields in the body are
+ * ignored. The response carries only the attempt id: the score is part of
+ * what members pay for, so it is returned only by GET /api/me to members.
+ */
+me.post("/quiz-attempts", bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object") return c.json({ error: "invalid_attempt" }, 400);
+
+  const result = scoreAnswers(body.answers);
+  if (!result.ok) return c.json({ error: result.error }, 400);
+
+  const duration =
+    Number.isInteger(body.durationSeconds) &&
+    body.durationSeconds >= 0 &&
+    body.durationSeconds <= 24 * 60 * 60
+      ? body.durationSeconds
+      : null;
+  const lang = typeof body.lang === "string" ? body.lang.slice(0, 5) : null;
+  const user = c.get("user");
+  const visitorId = c.get("visitorId");
+
+  // Limits resubmitting to probe the key (a member could otherwise change one
+  // answer at a time and watch the score).
+  const [{ recent }] = await sql`
+    SELECT count(*)::int AS recent FROM quiz_attempts
+    WHERE created_at > now() - interval '1 day'
+      AND (visitor_id = ${visitorId} OR (${user?.id ?? null}::uuid IS NOT NULL AND user_id = ${user?.id ?? null}))`;
+  if (recent >= MAX_ATTEMPTS_PER_DAY) return c.json({ error: "rate_limited" }, 429);
+
+  const { answers, correct, total, iq } = result;
   const [row] = await sql`
     INSERT INTO quiz_attempts (visitor_id, user_id, answers, correct, total, duration_seconds, lang, iq, email)
-    VALUES (${c.get("visitorId")}, ${user?.id ?? null}, ${sql.json(answers)},
+    VALUES (${visitorId}, ${user?.id ?? null}, ${sql.json(answers)},
             ${correct}, ${total}, ${duration}, ${lang}, ${iq}, ${user?.email ?? null})
     RETURNING id`;
-  await recordEvent(c, "quiz_complete", { props: { correct, total, duration, iq } });
-  return c.json({ id: row.id, iq });
+  await recordEvent(c, "quiz_complete", { props: { attemptId: row.id, duration } });
+  return c.json({ id: row.id });
 });
 
 /** The email a visitor gives after the quiz ("where should we send it?"). */

@@ -1,5 +1,5 @@
 import { useI18n } from "../../i18n/I18nProvider";
-import { comparisonColumns } from "../../quiz/iq";
+import { TEASER_COLUMNS } from "../../quiz/iq";
 
 // Columns step up left to right, like a podium.
 const HEIGHTS = ["78%", "89%", "100%"];
@@ -13,10 +13,13 @@ function Silhouette() {
   );
 }
 
-/** The visitor's hidden score between the two famous people around it. */
-export default function CelebrityChart({ iq }) {
+/**
+ * Teaser: the visitor's hidden score next to two famous people. The browser
+ * does not know the score before payment, so the columns are fixed.
+ */
+export default function CelebrityChart() {
   const { t } = useI18n();
-  const columns = comparisonColumns(iq);
+  const columns = TEASER_COLUMNS;
 
   return (
     <div className="pq-chart" role="img" aria-label={t("post.offer.chart_label", "Your IQ compared with famous people")}>

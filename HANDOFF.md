@@ -92,8 +92,8 @@ UPay ── payment notifications ──► https://api.iqsona.com/api/payments/
 | `src/components/quiz/` | One component per quiz screen type. |
 | `src/components/results/` | Post-quiz funnel (`PostQuiz.jsx` drives the stages). |
 | `src/admin/` | Admin panel. Lazy-loaded, only fetched on `/admin`. English only. |
-| `src/quiz/quizData.js` | All quiz content and correct answers. |
-| `src/quiz/iq.js` | IQ formula and the famous-people comparison list. |
+| `src/quiz/quizData.js` | All quiz content. No correct answers (those are server-only). |
+| `src/quiz/iq.js` | The famous-people list for the offer chart. No scoring. |
 | `src/config/offer.js` | Displayed prices and marketing numbers. |
 | `src/lang/*.json` | Translations (`he`, `es`, `ru`, `it`). English is the fallback text in the source. |
 | `src/i18n/I18nProvider.jsx` | Language from the URL prefix, RTL switch, `t(key, fallback)`. |
@@ -115,6 +115,8 @@ cd server
 cp .env.example .env        # put your email in ADMIN_EMAILS
 npm install
 npm run db:up               # Postgres in Docker on 127.0.0.1:5433
+# or, without Docker:
+npm run db:local            # embedded Postgres 16 on 127.0.0.1:5433 (keep it running)
 npm run dev                 # API on :3000; migrations run on start
 
 # Site (second terminal, repo root)
@@ -126,7 +128,9 @@ npm run dev                 # http://localhost:8000, /api proxied to :3000
 - Without `UPAY_MERCHANT_EMAIL`, `POST /api/checkout` returns 503 and the offer page shows "Payment is unavailable".
 - `npm run build` writes `dist/`; `npm run preview` serves it.
 
-There are no tests, no linter config and no CI.
+Tests: `cd server && npm test` (Node test runner; starts its own throwaway Postgres on 127.0.0.1:5434, data in `server/.test-pg`). They cover scoring, answer validation, the paywall, result ownership and admin access. There is no linter config and no CI yet.
+
+If the repo is in a OneDrive folder, Vite's file watcher can miss edits. If the site shows old code, restart `npm run dev`.
 
 ---
 
@@ -195,15 +199,15 @@ The server also runs several other, unrelated live projects. A mistake there tak
 ### Quiz
 
 - Content and order: [`src/quiz/quizData.js`](src/quiz/quizData.js). Step types: `memorize`, `question` (plain choice, Likert, picture, number grid), `digits` (flash a sequence), `milestone` (encouragement screen).
-- A question is scored only when `correct` is not `null`. Likert questions, age (`q39`), education (`q40`) and `q36` are not scored.
+- **Scoring is server-only.** The answer key is [`server/src/quiz/answerKey.js`](server/src/quiz/answerKey.js); the site never sees it. A question is scored only when its `correct` there is not `null`. Likert questions, age (`q39`), education (`q40`) and `q36` are not scored. Adding or reordering questions or options means editing both files; `npm test` checks that they agree.
 - Picture art convention: `public/assets/quiz/<id>/question.svg` and `option-1.svg` … `option-6.svg`. A placeholder shows when the files are missing.
 - Translations: `quiz.<id>.text` and `quiz.<id>.o<optionIndex>` in `src/lang/*.json`.
-- IQ estimate: `85 + 65 × (correct / scored)`, rounded (0% → 85, 100% → 150). The formula exists twice: [`src/quiz/iq.js`](src/quiz/iq.js) and [`server/src/iq.js`](server/src/iq.js). **Keep them the same.** The server value is the one stored.
+- IQ estimate: `85 + 65 × (correct / scored)`, rounded (0% → 85, 100% → 150), only in [`server/src/iq.js`](server/src/iq.js). It is **not** a normed or validated IQ scale: see [`docs/scoring.md`](docs/scoring.md) for its limitations.
 
 ### Post-quiz funnel and checkout
 
 - [`src/components/results/PostQuiz.jsx`](src/components/results/PostQuiz.jsx) runs the stages `proof → calculating → email → offer`. State is kept in `sessionStorage` (`yourIQ.postQuiz`) for 1 hour so a refresh resumes.
-- The attempt is saved once: `POST /api/me/quiz-attempts` (returns `id`, `iq`). The email goes to `POST /api/me/quiz-attempts/:id/email`.
+- The attempt is saved once: `POST /api/me/quiz-attempts` with `{ answers, durationSeconds, lang }`. The server validates the sheet (every question, valid option indexes), scores it, and returns only `id`. At most 10 attempts per browser or account per day. The browser keeps no score: `sessionStorage` holds the stage, the answers until saved, then only the attempt id and email. The email goes to `POST /api/me/quiz-attempts/:id/email`.
 - Pay: `POST /api/checkout { attemptId, lang }` creates a `checkouts` row with a reference like `IQ-7F3K9QX2` and returns the UPay form (`action` + hidden `fields`). The browser builds and submits the form. Price and notification URL come from the server, not the page.
 - UPay returns the buyer to `/<lang>/account?checkout=<ref>` (no prefix for English). The account page shows "we're confirming your payment" until the user is a member.
 - The reference travels in `paymentdetails`; the notification handler finds it again to match the payment to the checkout, email and user.
@@ -247,9 +251,10 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 - **Admin "cancel"** does not stop a UPay standing order; it must also be cancelled in UPay.
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
 - **"Memorize this number"** step (`number1`, digits 4-7-2-6) is shown, but nothing asks for it later. (The second word, "Elephant", is asked in the calculating screen.)
-- **IQ formula is duplicated** in client and server (see section 8).
+- **The old answer key is in git history** (before it moved to the server). See `docs/scoring.md`.
+- **Offer chart is a fixed teaser** (Napoleon, hidden "you", Einstein), because the site no longer knows the score before payment. The owner should review that wording and layout.
 - **`www.iqsona.com`** did not respond.
-- No automated tests, lint or CI.
+- No lint or CI yet (server tests exist: `cd server && npm test`).
 
 ---
 

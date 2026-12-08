@@ -16,12 +16,22 @@ cd server
 cp .env.example .env          # set ADMIN_EMAILS to your email
 npm install
 npm run db:up                 # Postgres in Docker on 127.0.0.1:5433
+# or without Docker: npm run db:local (embedded Postgres, same URL)
 npm run dev                   # API on :3000, migrations run on start
 # in the repo root:
 npm run dev                   # site on :8000, /api proxied to :3000
 ```
 
 Without `RESEND_API_KEY`, login codes are printed in the API's log instead of emailed.
+
+## Tests
+
+```sh
+npm test     # starts its own throwaway Postgres on 127.0.0.1:5434 (server/.test-pg)
+```
+
+Covers server-side scoring and answer validation, the paywall (no score for
+non-members, in any response), result ownership and admin access.
 
 ## Production (VPS)
 

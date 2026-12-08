@@ -1,38 +1,7 @@
 import { serve } from "@hono/node-server";
-import { Hono } from "hono";
+import { app } from "./app.js";
 import { config } from "./config.js";
-import { migrate, sql } from "./db.js";
-import { clientInfo, session, visitor } from "./middleware.js";
-import { admin } from "./routes/admin.js";
-import { auth } from "./routes/auth.js";
-import { checkout } from "./routes/checkout.js";
-import { events } from "./routes/events.js";
-import { me } from "./routes/me.js";
-import { upay } from "./routes/upay.js";
-
-const app = new Hono().basePath("/api");
-
-app.get("/health", async (c) => {
-  await sql`SELECT 1`;
-  return c.json({ ok: true });
-});
-
-// Payment providers call this directly; no visitor cookie or session.
-app.use("/payments/*", clientInfo);
-app.route("/payments/upay", upay);
-
-app.use("*", clientInfo, visitor, session);
-app.route("/auth", auth);
-app.route("/events", events);
-app.route("/me", me);
-app.route("/checkout", checkout);
-app.route("/admin", admin);
-
-app.notFound((c) => c.json({ error: "not_found" }, 404));
-app.onError((err, c) => {
-  console.error(err);
-  return c.json({ error: "server_error" }, 500);
-});
+import { migrate } from "./db.js";
 
 await migrate();
 serve({ fetch: app.fetch, port: config.port }, ({ port }) =>

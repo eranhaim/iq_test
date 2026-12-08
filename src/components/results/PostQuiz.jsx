@@ -11,11 +11,24 @@ import "./results.css";
 const STORAGE_KEY = "yourIQ.postQuiz";
 const RESUME_WINDOW_MS = 60 * 60 * 1000;
 
+/**
+ * Only these fields are ever kept in the browser. No score: the server scores
+ * the quiz and returns the result only to members. The answers are dropped
+ * once the server has saved the attempt.
+ */
+function storable({ stage, answers, seconds, attemptId, email }) {
+  return attemptId
+    ? { stage, attemptId, email }
+    : { stage, answers, seconds, email };
+}
+
 /** The post-quiz state saved for this tab, if it's recent enough to resume. */
 export function loadPostQuiz() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-    return saved && Date.now() - saved.savedAt < RESUME_WINDOW_MS ? saved : null;
+    if (!saved || !(Date.now() - saved.savedAt < RESUME_WINDOW_MS)) return null;
+    if (!saved.attemptId && !saved.answers) return null;
+    return storable(saved);
   } catch {
     return null;
   }
@@ -23,7 +36,10 @@ export function loadPostQuiz() {
 
 function persist(state) {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, savedAt: Date.now() }));
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...storable(state), savedAt: Date.now() }),
+    );
   } catch {
     // Private mode etc.: the flow still works, it just won't survive a refresh.
   }
@@ -31,8 +47,8 @@ function persist(state) {
 
 /**
  * After the last question: social proof -> "calculating" -> email -> offer.
- * `initial` holds the quiz result ({ answers, correct, total, seconds, iq })
- * plus, when resumed, the stage, attemptId and email.
+ * `initial` holds the answers ({ answers, seconds }) or, when resumed, the
+ * stage, attemptId and email.
  */
 export default function PostQuiz({ initial }) {
   const { lang } = useI18n();
@@ -56,8 +72,6 @@ export default function PostQuiz({ initial }) {
             method: "POST",
             body: {
               answers: state.answers,
-              correct: state.correct,
-              total: state.total,
               durationSeconds: state.seconds,
               lang,
             },
@@ -98,7 +112,7 @@ export default function PostQuiz({ initial }) {
       />
     );
   } else {
-    screen = <Offer iq={state.iq} getAttemptId={saveAttempt} />;
+    screen = <Offer getAttemptId={saveAttempt} />;
   }
 
   return (

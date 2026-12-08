@@ -43,7 +43,7 @@ function Icon({ d }) {
   );
 }
 
-export default function Offer({ iq, getAttemptId }) {
+export default function Offer({ getAttemptId }) {
   const { t, lang } = useI18n();
   const timeLeft = useCountdown(OFFER.countdownMinutes);
   const [busy, setBusy] = useState(false);
@@ -103,7 +103,7 @@ export default function Offer({ iq, getAttemptId }) {
 
         <div className="pq-offer-grid">
           <div className="pq-chart-card">
-            <CelebrityChart iq={iq} />
+            <CelebrityChart />
             <div className="pq-chart-stats">
               <div>
                 <strong>{MARKETING.averageIq}</strong>
