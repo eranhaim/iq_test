@@ -28,10 +28,10 @@ export async function setup() {
     ADMIN_EMAILS: "admin@example.test",
     RESEND_API_KEY: "",
     PROXY_SECRET: "",
-    // Lets POST /api/checkout build its form. Nothing is sent anywhere.
-    UPAY_MERCHANT_EMAIL: "merchant@example.test",
+    // The local mock payment provider. Nothing leaves this process.
+    PAYMENT_PROVIDER: "mock",
+    MOCK_PROVIDER_SECRET: "test-mock-secret",
     UPAY_IPN_KEY: "test-ipn-key",
-    UPAY_LIVE: "0",
   });
   const { sql, migrate } = await import("../src/db.js");
   await sql.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");

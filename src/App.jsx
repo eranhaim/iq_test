@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import Quiz from "./pages/Quiz";
 import Login from "./pages/Login";
 import Account from "./pages/Account";
+import CheckoutReturn from "./pages/CheckoutReturn";
 import NotFound from "./pages/NotFound";
 
 // Admin code is only downloaded by people who open /admin.
@@ -44,6 +45,7 @@ const pages = (
     <Route path="quiz" element={<Quiz />} />
     <Route path="login" element={<Login />} />
     <Route path="account" element={<Account />} />
+    <Route path="checkout/return" element={<CheckoutReturn />} />
   </>
 );
 

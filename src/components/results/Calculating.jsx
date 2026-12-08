@@ -52,12 +52,6 @@ function Lock() {
   );
 }
 
-const REVIEWS = [
-  ["card1", "★★★★★", "Coincidence? I don’t think so!", "Your test is accurate - the IQ I got matches my real one within 3%.", "Mirekiq · Czechia"],
-  ["card2", "★★★★☆", "Fun and interesting", "Fun, quick and easy. Although I really wonder how accurate this is.", "Mbdaking · United States"],
-  ["card3", "★★★★★", "Short but challenging", "It was short but challenging. Really enjoyed it.", "E.B. · Greece"],
-];
-
 export default function Calculating({ onDone }) {
   const { t } = useI18n();
   const [percent, setPercent] = useState(0);
@@ -122,26 +116,6 @@ export default function Calculating({ onDone }) {
           ))}
         </ol>
       </div>
-
-      <div className="pq-reviews">
-        {REVIEWS.map(([id, stars, title, text, author]) => (
-          <article key={id} className="review-card pq-review">
-            <div className="review-top">
-              <span className="rating">{stars}</span>
-              <span className="invited-badge">{t("reviews.badge", "Invited")}</span>
-            </div>
-            <h3>{t(`reviews.${id}.title`, title)}</h3>
-            <p>{t(`reviews.${id}.text`, text)}</p>
-            <span className="review-author">{t(`reviews.${id}.author`, author)}</span>
-          </article>
-        ))}
-      </div>
-      <p className="pq-trustline">
-        {t(
-          "reviews.trustline",
-          "Rated 4.1 / 5 based on 151,263 reviews. Showing our 3, 4 & 5 star reviews.",
-        )}
-      </p>
 
       {modal && (
         <div className="pq-overlay">

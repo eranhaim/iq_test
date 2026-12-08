@@ -41,12 +41,6 @@ export default function SiteFooter() {
               <a href="#how-it-works">{t("nav.how", "How it works")}</a>
             </li>
             <li>
-              <a href="#">{t("footer.courses", "Courses")}</a>
-            </li>
-            <li>
-              <a href="#reviews">{t("nav.reviews", "Reviews")}</a>
-            </li>
-            <li>
               <a href="#pricing">{t("nav.pricing", "Pricing")}</a>
             </li>
             <li>
@@ -61,7 +55,7 @@ export default function SiteFooter() {
               <a href="#">{t("footer.help", "Help")}</a>
             </li>
             <li>
-              <a href="#">{t("footer.cancel", "How to cancel")}</a>
+              <LocaleLink to="/account">{t("footer.cancel", "How to cancel")}</LocaleLink>
             </li>
             <li>
               <a href="#">{t("footer.contact", "Contact")}</a>
@@ -90,8 +84,8 @@ export default function SiteFooter() {
         <div className="legal-copy">
           <p>
             {t(
-              "footer.legalText1",
-              "Copyright © 2024-2026 yourIQ™. 2093 Philadelphia Pike #3129, Claymont, DE 19703, United States.",
+              "footer.legalText1b",
+              "Copyright © 2024-2026 yourIQ.",
             )}
           </p>
           <p>

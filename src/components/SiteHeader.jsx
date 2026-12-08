@@ -21,7 +21,6 @@ export default function SiteHeader() {
         </LocaleLink>
         <nav className="main-nav" aria-label="Primary navigation">
           <a href="#how-it-works">{t("nav.how", "How it works")}</a>
-          <a href="#reviews">{t("nav.reviews", "Reviews")}</a>
           <a href="#pricing">{t("nav.pricing", "Pricing")}</a>
         </nav>
         <div className="nav-actions">

@@ -17,18 +17,6 @@ export default function Hero() {
         <LocaleLink to="/quiz" className="btn btn-primary large">
           {t("hero.cta", "Start My IQ Test")}
         </LocaleLink>
-        <div
-          className="trust-row"
-          aria-label="Customer rating and review summary"
-        >
-          <div className="stars" aria-hidden="true">
-            ★★★★★
-          </div>
-          <span>{t("hero.rated", "Rated 4.1 / 5 from 151,263 reviews.")}</span>
-          <span className="trustpilot">
-            {t("hero.trustpilot", "Trustpilot")}
-          </span>
-        </div>
       </div>
       <div className="hero-visual" aria-label="IQ result card">
         <div className="result-card">

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { Browser, makeMember, setup, signIn, teardown } from "./helpers.js";
 import { sheet } from "./fixtures.js";
+import { PLAN } from "../src/billing/plan.js";
+
+const PLAN_TERMS = PLAN.termsVersion;
 
 let sql;
 let app;
@@ -81,7 +84,11 @@ describe("paywall", () => {
     assert.deepEqual(me.json, { user: null });
     const email = await b.post(`/api/me/quiz-attempts/${saved.json.id}/email`, { email: "anon@example.test" });
     assertNoScore(email.json, "POST email");
-    const checkout = await b.post("/api/checkout", { attemptId: saved.json.id, lang: "en" });
+    const checkout = await b.post("/api/checkout", {
+      attemptId: saved.json.id,
+      lang: "en",
+      consent: { accepted: true, termsVersion: PLAN_TERMS },
+    });
     assert.equal(checkout.status, 200);
     assertNoScore(checkout.json, "POST /checkout");
   });
@@ -145,7 +152,11 @@ describe("result ownership", () => {
     const other = new Browser(app);
     const email = await other.post(`/api/me/quiz-attempts/${json.id}/email`, { email: "x@example.test" });
     assert.equal(email.status, 404);
-    const checkout = await other.post("/api/checkout", { attemptId: json.id, lang: "en" });
+    const checkout = await other.post("/api/checkout", {
+      attemptId: json.id,
+      lang: "en",
+      consent: { accepted: true, termsVersion: PLAN_TERMS },
+    });
     assert.equal(checkout.status, 400);
   });
 

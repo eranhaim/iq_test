@@ -106,7 +106,7 @@ export default function Overview() {
       {totals.unverifiedPayments > 0 && (
         <p className="admin-notice">
           {totals.unverifiedPayments} payment notification
-          {totals.unverifiedPayments === 1 ? "" : "s"} from UPay waiting to be verified.{" "}
+          {totals.unverifiedPayments === 1 ? "" : "s"} from UPay that were never verified.{" "}
           <Link to="/admin/payments">Review</Link>
         </p>
       )}

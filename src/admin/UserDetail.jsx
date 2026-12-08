@@ -66,6 +66,23 @@ export default function UserDetail() {
               <dd>{sub.status}</dd>
               <dt>Access until</dt>
               <dd>{date(sub.current_period_end)}</dd>
+              <dt>Next charge</dt>
+              <dd>
+                {sub.next_charge_at
+                  ? `${date(sub.next_charge_at)} · ${money(sub.renewal_amount_minor)}`
+                  : "none"}
+              </dd>
+              <dt>Cancelled</dt>
+              <dd>
+                {sub.canceled_at
+                  ? `${date(sub.canceled_at)}${sub.cancel_at_period_end ? " (access to period end)" : ""}`
+                  : "no"}
+              </dd>
+              <dt>Renewals</dt>
+              <dd>
+                {sub.renewal_count ?? 0}
+                {sub.failed_attempts ? ` · ${sub.failed_attempts} failed attempt(s)` : ""}
+              </dd>
               <dt>Started</dt>
               <dd>{date(sub.started_at)}</dd>
               <dt>Source</dt>
@@ -91,7 +108,7 @@ export default function UserDetail() {
                 onClick={() =>
                   changeSubscription(
                     { action: "cancel" },
-                    "End this user's access now? If they pay through a UPay standing order, cancel it in UPay too.",
+                    "End this user's access now? No further charges will be made. This does not refund anything.",
                   )
                 }
               >

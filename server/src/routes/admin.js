@@ -1,13 +1,14 @@
 import { Hono } from "hono";
+import { clock } from "../clock.js";
 import { sql } from "../db.js";
 import { requireAdmin } from "../middleware.js";
 
 const TZ = "Asia/Jerusalem";
 
-// SQL version of hasAccess() in me.js.
-const ACCESS = sql`(
-  (s.status IN ('active', 'past_due') AND (s.current_period_end IS NULL OR s.current_period_end > now()))
-  OR (s.status = 'canceled' AND s.current_period_end > now())
+// SQL version of hasPremiumAccess() in billing/subscriptions.js, on the app clock.
+const access = () => sql`(
+  (s.status IN ('trialing', 'active') AND (s.current_period_end IS NULL OR s.current_period_end > ${clock.now()}))
+  OR (s.status = 'canceled' AND s.current_period_end > ${clock.now()})
 )`;
 
 const clampInt = (value, min, max, fallback) => {
@@ -26,7 +27,7 @@ admin.get("/overview", async (c) => {
     SELECT
       (SELECT coalesce(sum(amount_agorot), 0)::int FROM payments WHERE status = 'paid') AS "revenueAllTime",
       (SELECT coalesce(sum(amount_agorot), 0)::int FROM payments WHERE status = 'paid' AND created_at > ${since}) AS "revenueInRange",
-      (SELECT count(*)::int FROM subscriptions s WHERE ${ACCESS}) AS "activeMembers",
+      (SELECT count(*)::int FROM subscriptions s WHERE ${access()}) AS "activeMembers",
       (SELECT count(*)::int FROM subscriptions WHERE started_at > ${since}) AS "newSubscriptions",
       (SELECT count(*)::int FROM subscriptions WHERE canceled_at > ${since}) AS "cancellations",
       (SELECT count(*)::int FROM users) AS "usersAllTime",
@@ -91,7 +92,7 @@ admin.get("/users", async (c) => {
   const rows = await sql`
     SELECT u.id, u.email, u.name, u.role, u.lang, u.created_at, u.last_login_at,
            s.status AS sub_status, s.current_period_end,
-           coalesce(${ACCESS}, false) AS is_member,
+           coalesce(${access()}, false) AS is_member,
            (SELECT coalesce(sum(amount_agorot), 0)::int FROM payments p
               WHERE p.user_id = u.id AND p.status = 'paid') AS paid_agorot,
            (SELECT count(*)::int FROM quiz_attempts a WHERE a.user_id = u.id) AS attempts,
@@ -114,7 +115,7 @@ admin.get("/users/:id", async (c) => {
   if (!user) return c.json({ error: "not_found" }, 404);
 
   const [[subscription], payments, attempts, events] = await Promise.all([
-    sql`SELECT s.*, ${ACCESS} AS is_member FROM subscriptions s WHERE s.user_id = ${id}`,
+    sql`SELECT s.*, ${access()} AS is_member FROM subscriptions s WHERE s.user_id = ${id}`,
     sql`SELECT id, provider, provider_txn_id, amount_agorot, currency, status, created_at
         FROM payments WHERE user_id = ${id} ORDER BY created_at DESC`,
     sql`SELECT id, correct, total, iq, duration_seconds, lang, created_at
@@ -131,27 +132,43 @@ admin.get("/users/:id", async (c) => {
  */
 admin.post("/users/:id/subscription", async (c) => {
   const id = c.req.param("id");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ error: "not_found" }, 404);
   const body = await c.req.json().catch(() => ({}));
 
   if (body.action === "grant") {
     const days = clampInt(body.days, 1, 3650, 30);
+    const now = clock.now();
+    // A paying member gets the days added and their next charge pushed back.
+    // Anyone else gets a manual membership that is never charged.
     const [row] = await sql`
-      INSERT INTO subscriptions (user_id, status, provider, current_period_end)
-      VALUES (${id}, 'active', 'manual', now() + make_interval(days => ${days}))
+      INSERT INTO subscriptions (user_id, status, provider, current_period_end, started_at, updated_at)
+      VALUES (${id}, 'active', 'manual', ${now}::timestamptz + make_interval(days => ${days}), ${now}, ${now})
       ON CONFLICT (user_id) DO UPDATE SET
-        status = 'active', canceled_at = NULL, updated_at = now(),
-        current_period_end = greatest(subscriptions.current_period_end, now())
-                             + make_interval(days => ${days})
+        status = CASE WHEN subscriptions.next_charge_at IS NOT NULL
+                       AND subscriptions.status IN ('trialing', 'active')
+                      THEN subscriptions.status ELSE 'active' END,
+        provider = CASE WHEN subscriptions.next_charge_at IS NOT NULL
+                         AND subscriptions.status IN ('trialing', 'active')
+                        THEN subscriptions.provider ELSE 'manual' END,
+        next_charge_at = CASE WHEN subscriptions.status IN ('trialing', 'active')
+                              THEN subscriptions.next_charge_at + make_interval(days => ${days}) END,
+        current_period_end = greatest(subscriptions.current_period_end, ${now})
+                             + make_interval(days => ${days}),
+        cancel_at_period_end = CASE WHEN subscriptions.status IN ('trialing', 'active')
+                                    THEN subscriptions.cancel_at_period_end ELSE false END,
+        canceled_at = NULL, ended_at = NULL, updated_at = ${now}
       RETURNING *`;
     return c.json({ subscription: row });
   }
 
   if (body.action === "cancel") {
-    // Ends access immediately. Cancelling a real UPay standing order also has
-    // to be done in UPay until the payment integration handles it.
+    // Ends access and all future charges immediately. Renewals are charged by
+    // this server, so nothing has to be cancelled at the payment provider.
+    const now = clock.now();
     const [row] = await sql`
       UPDATE subscriptions
-      SET status = 'canceled', canceled_at = now(), current_period_end = now(), updated_at = now()
+      SET status = 'canceled', canceled_at = ${now}, ended_at = ${now}, current_period_end = ${now},
+          next_charge_at = NULL, cancel_at_period_end = false, updated_at = ${now}
       WHERE user_id = ${id} RETURNING *`;
     return c.json({ subscription: row ?? null });
   }

@@ -23,19 +23,32 @@ export const config = {
   // The Cloudflare Worker sends this so the API can trust its client-IP header.
   proxySecret: process.env.PROXY_SECRET || "",
 
-  // Public URLs, used to build UPay's return and notification URLs.
-  siteUrl: process.env.SITE_URL || "https://iqsona.com",
-  apiPublicUrl: process.env.API_PUBLIC_URL || "https://api.iqsona.com",
+  // Public URLs, used to build payment return and notification URLs. Outside
+  // production they default to the local Vite site, never to the live one.
+  siteUrl: process.env.SITE_URL || (isProd ? "https://iqsona.com" : "http://localhost:8000"),
+  apiPublicUrl:
+    process.env.API_PUBLIC_URL || (isProd ? "https://api.iqsona.com" : "http://localhost:8000"),
 
-  // Checkout. The first charge is what the "Pay" button sends to UPay; the
-  // renewal is only shown on the site until UPay recurring billing is set up.
-  upayMerchantEmail: process.env.UPAY_MERCHANT_EMAIL || "",
+  // Which PaymentProvider handles checkouts (see src/payments/). "mock" is a
+  // local stand-in and is refused in production; no real provider is wired
+  // up yet, so production checkout answers 503 until one is.
+  paymentProvider: process.env.PAYMENT_PROVIDER ?? (isProd ? "" : "mock"),
+  mockProviderSecret:
+    process.env.MOCK_PROVIDER_SECRET || (isProd ? "" : "mock-provider-dev-secret"),
+  // How often the billing job (reminders, renewals, period ends) runs.
+  billingIntervalMs: Number(process.env.BILLING_INTERVAL_MS || 5 * 60 * 1000),
+  // DEV_TOOLS=1 adds /api/dev/* (move the clock, run billing, read the email
+  // outbox). Never available in production.
+  devTools: !isProd && process.env.DEV_TOOLS === "1",
+
+  // Legacy UPay notification logger (routes/upay.js). It stores notifications
+  // as unverified and grants nothing.
   upayIpnKey: process.env.UPAY_IPN_KEY || "",
-  upayLive: process.env.UPAY_LIVE !== "0",
-  checkoutAmountCents: Number(process.env.CHECKOUT_AMOUNT_CENTS || 100),
-  checkoutCurrency: process.env.CHECKOUT_CURRENCY || "USD",
 };
 
 if (isProd && !config.resendApiKey) {
   throw new Error("RESEND_API_KEY is required in production");
+}
+if (isProd && config.paymentProvider === "mock") {
+  throw new Error("PAYMENT_PROVIDER=mock is not allowed in production");
 }

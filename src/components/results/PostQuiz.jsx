@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, track } from "../../api";
 import { useI18n } from "../../i18n/I18nProvider";
 import LocaleLink from "../LocaleLink";
-import SocialProof from "./SocialProof";
 import Calculating from "./Calculating";
 import EmailCapture from "./EmailCapture";
-import Offer from "./Offer";
+import Checkout from "./Checkout";
 import "./results.css";
 
 const STORAGE_KEY = "yourIQ.postQuiz";
@@ -46,13 +45,18 @@ function persist(state) {
 }
 
 /**
- * After the last question: social proof -> "calculating" -> email -> offer.
+ * After the last question: "calculating" -> email -> checkout ("offer").
  * `initial` holds the answers ({ answers, seconds }) or, when resumed, the
  * stage, attemptId and email.
  */
 export default function PostQuiz({ initial }) {
   const { lang } = useI18n();
-  const [state, setState] = useState(() => ({ stage: "proof", ...initial }));
+  const [state, setState] = useState(() => {
+    const next = { stage: "calculating", ...initial };
+    // "proof" was a social-proof screen that no longer exists.
+    if (next.stage === "proof") next.stage = "calculating";
+    return next;
+  });
   const attemptPromise = useRef(null);
 
   const update = useCallback((patch) => {
@@ -99,9 +103,7 @@ export default function PostQuiz({ initial }) {
   }, [state.stage]);
 
   let screen;
-  if (state.stage === "proof") {
-    screen = <SocialProof onNext={() => update({ stage: "calculating" })} />;
-  } else if (state.stage === "calculating") {
+  if (state.stage === "calculating") {
     screen = <Calculating onDone={() => update({ stage: "email" })} />;
   } else if (state.stage === "email") {
     screen = (
@@ -112,7 +114,7 @@ export default function PostQuiz({ initial }) {
       />
     );
   } else {
-    screen = <Offer getAttemptId={saveAttempt} />;
+    screen = <Checkout getAttemptId={saveAttempt} />;
   }
 
   return (

@@ -7,7 +7,9 @@ const FILTERS = [
   ["", "All"],
   ["paid", "Paid"],
   ["unverified", "Unverified"],
+  ["pending", "Pending"],
   ["failed", "Failed"],
+  ["rejected", "Rejected"],
   ["refunded", "Refunded"],
 ];
 
@@ -45,8 +47,11 @@ export default function Payments() {
         </div>
       </div>
       <p className="admin-muted">
-        Every notification UPay sends is stored here. Until the UPay integration can
-        verify them, they stay "unverified" and don't count as revenue or unlock access.
+        Payments the server has verified (paid, failed, or rejected because the amount,
+        currency or checkout didn't match), from the payment provider's signed
+        notifications and from renewal charges. Old UPay notifications that were never
+        verified stay "unverified" and don't count as revenue or unlock access. Rows
+        marked "refund needed" were paid twice or by someone who already had access.
       </p>
 
       {error && <p className="admin-error">{error}</p>}
@@ -59,7 +64,7 @@ export default function Payments() {
                 <th>User</th>
                 <th className="num">Amount</th>
                 <th>Status</th>
-                <th>Data UPay sent</th>
+                <th>Details</th>
               </tr>
             </thead>
             <tbody>
@@ -74,7 +79,12 @@ export default function Payments() {
                     )}
                   </td>
                   <td className="num">{p.amount_agorot == null ? "—" : money(p.amount_agorot)}</td>
-                  <td>{p.status}</td>
+                  <td>
+                    {p.status}
+                    {p.kind ? ` · ${p.kind}` : ""}
+                    {p.failure_reason ? ` · ${p.failure_reason}` : ""}
+                    {p.needs_refund ? " · refund needed" : ""}
+                  </td>
                   <td>
                     <details>
                       <summary>Show</summary>

@@ -2471,8 +2471,10 @@ img {
 
 .account-score {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 4px 12px;
   margin-top: 20px;
   padding: 16px 18px;
   background: #fff;
@@ -2489,4 +2491,76 @@ img {
   font-size: 2.2rem;
   line-height: 1;
   color: #1677e5;
+}
+
+.account-score small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+.account-card {
+  max-width: 560px;
+}
+
+.account-cancel-btn {
+  margin-top: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #b42318;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-confirm {
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #f1b5ae;
+  border-radius: 14px;
+}
+
+.account-confirm h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.account-confirm p {
+  margin: 0 0 14px;
+}
+
+.account-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-section {
+  margin-top: 24px;
+}
+
+.account-section h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.account-payments {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.account-payments th,
+.account-payments td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.account-payments th {
+  color: var(--muted);
+  font-weight: 600;
 }

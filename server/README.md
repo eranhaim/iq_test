@@ -54,6 +54,7 @@ Database backups: `docker exec iqsona-pg pg_dump -U iqsona iqsona | gzip > iqson
 
 ## Payments status
 
-UPay notifications are stored as `unverified` and grant nothing until UPay
-confirms how recurring charges and notification verification work. Admins
-can grant or end membership by hand from the user page in the meantime.
+Billing (₪3 today, 7 days of premium, then ₪60/month) runs on the server
+through a provider interface; the only provider is a local mock, which
+production refuses. See [`docs/billing.md`](../docs/billing.md). The old UPay
+endpoint still stores notifications as `unverified` and grants nothing.

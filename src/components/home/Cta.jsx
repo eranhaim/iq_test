@@ -21,7 +21,7 @@ export default function Cta() {
         </LocaleLink>
       </div>
       <p className="cta-note">
-        {t("cta.note", "Auto-renewing subscription. Cancel anytime.")}
+        {t("cta.note2", "The test is free to take. Unlocking your score starts a monthly membership; cancel anytime in your account.")}
       </p>
     </section>
   );

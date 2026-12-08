@@ -14,10 +14,6 @@ export default function Training() {
           )}
         </p>
         <ul className="check-list compact">
-          <li>{t("training.item1", "3 exercises a day, 10 minutes total")}</li>
-          <li>
-            {t("training.item2", "Brain training games and 150+ exercises")}
-          </li>
           <li>{t("training.item3", "Retakes whenever you want")}</li>
         </ul>
       </div>

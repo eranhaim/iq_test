@@ -23,6 +23,9 @@ export async function startLocalPostgres({ port = PORT, databaseDir = DIR, quiet
     user: "iqsona",
     password: "iqsona",
     persistent: true,
+    // UTF-8 like production. Without it, Windows' initdb picks WIN1252 and
+    // Hebrew text or the ₪ sign can't be stored.
+    initdbFlags: ["--encoding=UTF8", "--locale=C"],
     postgresFlags: ["-c", "listen_addresses=127.0.0.1"],
     onLog: quiet ? () => {} : (m) => process.stdout.write(String(m)),
     onError: quiet ? () => {} : (m) => console.error(String(m)),
@@ -32,8 +35,19 @@ export async function startLocalPostgres({ port = PORT, databaseDir = DIR, quiet
   await pg.start();
   const client = pg.getPgClient("postgres", "127.0.0.1");
   await client.connect();
-  const { rowCount } = await client.query("SELECT 1 FROM pg_database WHERE datname = 'iqsona'");
-  if (!rowCount) await client.query("CREATE DATABASE iqsona");
+  const { rows } = await client.query(
+    "SELECT pg_encoding_to_char(encoding) AS enc FROM pg_database WHERE datname = 'iqsona'",
+  );
+  if (!rows.length) {
+    await client.query("CREATE DATABASE iqsona ENCODING 'UTF8' TEMPLATE template0");
+  } else if (rows[0].enc !== "UTF8") {
+    await client.end();
+    await pg.stop();
+    throw new Error(
+      `${databaseDir} holds a ${rows[0].enc} database. Delete that folder (local data only) ` +
+        "and start again to get a UTF-8 database like production.",
+    );
+  }
   await client.end();
   return pg;
 }

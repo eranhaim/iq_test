@@ -104,13 +104,12 @@ auth.post("/verify", async (c) => {
   // Attach this browser's anonymous history to the account.
   await sql`UPDATE events SET user_id = ${user.id}
             WHERE visitor_id = ${visitorId} AND user_id IS NULL`;
-  // Quiz attempts from this browser, or where this email was given after the
-  // quiz (often on another device), belong to this account.
+  // Unclaimed quiz attempts taken in this browser belong to this account.
+  // Attempts are NOT claimed by the email typed after the quiz: anyone can
+  // type any address there. An attempt reaches an account from another
+  // device only through a verified payment (billing/subscriptions.js).
   await sql`UPDATE quiz_attempts SET user_id = ${user.id}
-            WHERE user_id IS NULL
-              AND (visitor_id = ${visitorId} OR lower(email) = ${email})`;
-  await sql`UPDATE checkouts SET user_id = ${user.id}
-            WHERE user_id IS NULL AND lower(email) = ${email}`;
+            WHERE user_id IS NULL AND visitor_id = ${visitorId}`;
 
   c.set("user", user);
   await recordEvent(c, user.created ? "signup" : "login");

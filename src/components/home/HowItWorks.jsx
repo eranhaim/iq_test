@@ -39,8 +39,8 @@ export default function HowItWorks() {
           <h3>{t("step2.title", "Get your IQ score")}</h3>
           <p>
             {t(
-              "step2.text",
-              "See your estimated IQ score, percentile rank, and a detailed breakdown of your answers.",
+              "step2.text2",
+              "The server scores your answers. Unlock your estimated IQ score and keep it in your account.",
             )}
           </p>
         </article>
@@ -52,8 +52,8 @@ export default function HowItWorks() {
           <h3>{t("step3.title", "Understand your strengths")}</h3>
           <p>
             {t(
-              "step3.text",
-              "Explore your cognitive profile, download your certificate, and improve with over 150 training exercises.",
+              "step3.text2",
+              "Your result stays in your account, and you can retake the test whenever you like.",
             )}
           </p>
         </article>

@@ -1,22 +1,27 @@
 import { useState } from "react";
-import { useI18n } from "../../i18n/I18nProvider";
+import { fill, useI18n } from "../../i18n/I18nProvider";
+import { formatMoney, usePlan } from "../../billing/plan";
 
 const FAQ_COLUMNS = [
   [
     {
       key: 1,
-      q: "What does my subscription include?",
-      a: "Your subscription includes a personalized IQ report and certificate, full access to all tests, brain training games, educational courses and progress tracking. Your results sync across all devices when you log in.",
+      qKey: "faq.q1b",
+      aKey: "faq.a1b",
+      q: "What do I pay for?",
+      a: "Taking the test is free. For {today} you unlock your IQ score, which stays yours, and get {days} days of premium membership. After that, membership costs {monthly} a month until you cancel.",
     },
     {
       key: 2,
+      aKey: "faq.a2b",
       q: "How do I cancel my subscription?",
-      a: "Cancel anytime from your profile or at youriq.com/cancellation. Enter your email, verify the six digit code and confirm. You will keep access until the end of your current paid period.",
+      a: "Log in with your email (we send you a code), open My account and choose Cancel membership. You won't be charged again. Premium stays on until the end of the period you paid for, and your IQ score stays yours.",
     },
     {
       key: 3,
       q: "Are my results private?",
-      a: "Yes. Your results are visible only to you unless you choose to share them. Rankings are anonymous, and you can delete your account and personal data at any time.",
+      aKey: "faq.a3b",
+      a: "Yes. Your result is visible only to you, in your account.",
     },
     {
       key: 4,
@@ -33,7 +38,8 @@ const FAQ_COLUMNS = [
     {
       key: 6,
       q: "Where do I find my results?",
-      a: "Your IQ score and certificate are available in your profile. Once unlocked, you can download your report as a PDF.",
+      aKey: "faq.a6b",
+      a: "Once unlocked, your IQ score is on your account page. Log in with the email you paid with.",
     },
     {
       key: 7,
@@ -49,8 +55,17 @@ const FAQ_COLUMNS = [
 ];
 
 export default function Faq() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { plan } = usePlan();
   const [openKey, setOpenKey] = useState(1);
+  // Prices in answers come from the server's plan.
+  const values = plan
+    ? {
+        today: formatMoney(plan.initialMinor, plan.currency, lang),
+        monthly: formatMoney(plan.renewalMinor, plan.currency, lang),
+        days: plan.introDays,
+      }
+    : { today: "…", monthly: "…", days: "…" };
 
   return (
     <section className="faq container" id="faq">
@@ -70,10 +85,10 @@ export default function Faq() {
                     aria-expanded={isOpen}
                     onClick={() => setOpenKey(isOpen ? null : item.key)}
                   >
-                    {t("faq.q" + item.key, item.q)}
+                    {t(item.qKey || "faq.q" + item.key, item.q)}
                   </button>
                   <div className="faq-answer">
-                    {t("faq.a" + item.key, item.a)}
+                    {fill(t(item.aKey || "faq.a" + item.key, item.a), values)}
                   </div>
                 </div>
               );

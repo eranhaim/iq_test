@@ -1,44 +1,62 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import {
+  cancelSubscription,
+  hasPremiumAccess,
+  publicSubscription,
+} from "../billing/subscriptions.js";
+import { clock } from "../clock.js";
 import { sql } from "../db.js";
+import { requireUser } from "../middleware.js";
 import { scoreAnswers } from "../quiz/scoring.js";
 import { recordEvent } from "./events.js";
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** True when the subscription currently grants member access. */
-export function hasAccess(sub) {
-  if (!sub) return false;
-  if (sub.status === "active" || sub.status === "past_due") {
-    return !sub.current_period_end || sub.current_period_end > new Date();
-  }
-  // Canceled members keep access until the end of the period they paid for.
-  if (sub.status === "canceled") {
-    return !!sub.current_period_end && sub.current_period_end > new Date();
-  }
-  return false;
-}
-
 export const me = new Hono();
 
+/**
+ * The signed-in user, their subscription, and their latest viewable result.
+ * A result is viewable when it was purchased (unlocked, owned for good) or
+ * while the user has premium access. Everything else stays hidden.
+ */
 me.get("/", async (c) => {
   const user = c.get("user");
   if (!user) return c.json({ user: null });
-  const [sub] = await sql`
-    SELECT status, plan, current_period_end, started_at, canceled_at
-    FROM subscriptions WHERE user_id = ${user.id}`;
-  const isMember = hasAccess(sub);
-  // The score is part of what members pay for, so only members get it.
-  const [latest] = isMember
-    ? await sql`SELECT iq, correct, total, created_at FROM quiz_attempts
-                WHERE user_id = ${user.id} AND iq IS NOT NULL
-                ORDER BY created_at DESC LIMIT 1`
-    : [];
+  const now = clock.now();
+  const [sub] = await sql`SELECT * FROM subscriptions WHERE user_id = ${user.id}`;
+  const isMember = hasPremiumAccess(sub, now);
+  const [latest] = await sql`
+    SELECT iq, correct, total, created_at, unlocked_at IS NOT NULL AS purchased
+    FROM quiz_attempts
+    WHERE user_id = ${user.id} AND iq IS NOT NULL
+      AND (unlocked_at IS NOT NULL OR ${isMember})
+    ORDER BY created_at DESC LIMIT 1`;
   return c.json({
     user,
-    subscription: sub ?? null,
+    subscription: publicSubscription(sub, now),
     isMember,
     latestResult: latest ?? null,
+  });
+});
+
+/** The user's own payment history (charges that went through or were declined). */
+me.get("/payments", requireUser, async (c) => {
+  const rows = await sql`
+    SELECT id, created_at, kind, amount_agorot AS amount_minor, currency, status, period_end
+    FROM payments
+    WHERE user_id = ${c.get("user").id} AND status IN ('paid', 'failed', 'refunded')
+    ORDER BY created_at DESC LIMIT 100`;
+  return c.json({ payments: rows });
+});
+
+/** Self-service cancellation. No further charges; access runs to the end of the paid period. */
+me.post("/subscription/cancel", requireUser, async (c) => {
+  const result = await cancelSubscription(c.get("user").id);
+  if (result.error) return c.json({ error: result.error }, 404);
+  return c.json({
+    subscription: publicSubscription(result.subscription),
+    alreadyCanceled: !!result.alreadyCanceled,
   });
 });
 

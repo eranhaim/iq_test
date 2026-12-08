@@ -53,6 +53,29 @@ When you add, remove or reorder a question or its options, edit both
 `src/quiz/quizData.js` and `server/src/quiz/answerKey.js`. `npm test` in
 `server/` fails if they disagree.
 
-The correct answers are still in the git history from before they moved to
-the server. Anyone with access to the repository can read them. Consider
-changing or reordering the options before a public launch.
+## The answer key that leaked
+
+Until commit `f33131b` the correct answers were in the site's code
+(`src/quiz/quizData.js`), so they are in this repository's git history and
+were in every production bundle served before then. Anyone who saw either can
+know the answers. Moving scoring to the server stops new leaks; it does not
+undo that one.
+
+**Why reordering the options is not enough.** The leaked key does not only
+say "option 3"; it identifies the answer by its content. For picture questions
+the options are image files whose names and pixels are public in
+`public/assets/quiz/`, and for the other questions the option texts and
+numbers are in `quizData.js`, which the site must ship. Shuffling the order
+changes the index, but anyone with the old key still knows *which* picture or
+number is right, and can match it in a second. Even shuffling per visitor
+does not help for the same reason. Rewriting history (force-push) does not
+help either: clones, forks, caches and old bundles keep their copy.
+
+**What does fix it** is a new or rotated item bank: new questions, or at
+least new correct options with new artwork, written so that the old key says
+nothing about them. The database is ready for that: `quiz_attempts.key_version`
+(default 1) records which key scored each attempt, so results from the old
+bank remain explainable after a rotation. Bump it with the new bank.
+
+Until then, treat scores as entertainment-grade (see Limitations); the
+paywall protects the *result*, not the secrecy of the answers.

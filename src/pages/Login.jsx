@@ -24,7 +24,8 @@ export default function Login() {
   const next = safeNext(params.get("next")) || `${prefix}/account`;
 
   const [step, setStep] = useState("email");
-  const [email, setEmail] = useState("");
+  // Prefilled after a payment, so the buyer logs in with the email they paid with.
+  const [email, setEmail] = useState(() => params.get("email") || "");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
