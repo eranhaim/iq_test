@@ -1,0 +1,264 @@
+# IQSona / yourIQ – Project handoff
+
+_Last updated: 2026-12-08_
+
+This document is for the next developer (or coding agent) who picks up this
+project. Read sections 1–3 first: they say what exists, what is live and what
+to do next. The rest is reference.
+
+---
+
+## 1. What this project is
+
+An online IQ test sold as a paid funnel:
+
+1. **Home page** (`/`): marketing page with pricing, reviews, FAQ, press logos.
+2. **Quiz** (`/quiz`): 40 timed questions plus memory and "milestone" screens.
+3. **Post-quiz funnel**: social proof → "calculating" animation → email capture → offer page with a countdown.
+4. **Checkout**: the "Pay" button posts a form to **UPay** (Israeli payment provider). First charge is $1.
+5. **Account** (`/account`): members see their IQ score. Non-members do not get the score from the API.
+6. **Admin panel** (`/admin`): revenue, funnel, users, payments, manual membership grants.
+
+Two names are in use:
+
+- **yourIQ**: the brand shown to visitors (logo text, page titles, quiz).
+- **IQSona**: the domain (`iqsona.com`), the API, the Cloudflare project and the Docker stack.
+
+Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russian, Italian.
+
+---
+
+## 2. Current status (checked 2026-12-08)
+
+| Part | State |
+|---|---|
+| API at `https://api.iqsona.com` | **Live.** `/api/health` returns `{"ok":true}`, `/api/me` answers. Runs on the VPS in Docker (`iqsona-api` + `iqsona-pg`). |
+| Site at `https://iqsona.com` | **Live, but an old build.** The deployed bundle has no `/api` calls, so login, the post-quiz funnel, checkout, account and admin are **not live**. `/api/*` on iqsona.com is not routed to the API (a `POST /api/events` returns 405). |
+| `https://www.iqsona.com` | Did not respond during the check. Probably no DNS record or route. |
+| GitHub | Commits `f7ba74c` (API, accounts, admin, funnel) and `619683b` (port 8094) were only on a local machine until 2026-12-08. They reach GitHub together with this document. |
+| Payments | The UPay form is built server-side. UPay notifications are **stored as `unverified` and grant nothing.** Recurring billing ($30/month) is **not set up**; the renewal price is only shown on the site. Admins grant membership by hand. |
+| Email login | The API runs with `NODE_ENV=production`, which refuses to start without `RESEND_API_KEY`, so a key is set. Not checked: that the key works and that the `iqsona.com` sending domain is verified in Resend. |
+| Not checked from here | Which keys the production `server/.env` on the VPS has (`UPAY_MERCHANT_EMAIL`, `UPAY_IPN_KEY`, `PROXY_SECRET`, `ADMIN_EMAILS`), and whether the Cloudflare Worker has the `PROXY_SECRET` secret. |
+
+---
+
+## 3. Next steps (in priority order)
+
+1. **Get the code onto `main` on GitHub** (merge the pull request that carries this file).
+2. **Check the production `.env` on the VPS** (`/home/deploy/projects/iqsona/.env`). It needs every production key listed in [`server/.env.example`](server/.env.example). See section 7.
+3. **Deploy the current site to Cloudflare**:
+   ```sh
+   npm ci
+   npm run build
+   npx wrangler secret put PROXY_SECRET   # same value as PROXY_SECRET in the VPS .env
+   npx wrangler deploy
+   ```
+   Then confirm the Worker proxies the API:
+   ```sh
+   curl https://iqsona.com/api/health    # must return {"ok":true}, not HTML
+   ```
+   If a Cloudflare Git integration (Workers Builds) is connected to this repo, a push to `main` may deploy by itself. Check the Cloudflare dashboard before you deploy by hand.
+4. **Test the full flow in production**: take the quiz, give an email, reach the offer, press Pay (UPay test mode: `UPAY_LIVE=0`), come back to `/account?checkout=<ref>`. Sign in with an address in `ADMIN_EMAILS` and open `/admin`.
+5. **Finish the UPay integration** in [`server/src/routes/upay.js`](server/src/routes/upay.js). The owner gets the details from UPay (a colleague of the owner knows the setup). It needs:
+   - the notification fields (transaction id, amount, status, standing-order id) and how to verify them (signature or verify-by-API call);
+   - on a verified payment: set `payments.status = 'paid'`, upsert `subscriptions` to `active` with `current_period_end`, and record a `payment_success` event (the admin funnel counts it; nothing records it today);
+   - recurring billing for the $30/month renewal, and cancellation of the UPay standing order when an admin cancels.
+6. **Fix `www.iqsona.com`** (DNS record or redirect to the apex).
+7. Smaller items in section 9.
+
+---
+
+## 4. Architecture
+
+```
+browser ── iqsona.com (Cloudflare Worker + static assets)
+              │  static files from dist/ (SPA fallback to index.html)
+              │  /api/* ──► api.iqsona.com (Caddy on the VPS, TLS)
+              │                 └─► 127.0.0.1:8094 ─► iqsona-api (Node 22, Hono) ─► iqsona-pg (Postgres 16)
+              │
+UPay ── payment notifications ──► https://api.iqsona.com/api/payments/upay/ipn?key=<UPAY_IPN_KEY>
+```
+
+- The browser only talks to `iqsona.com`. The Worker forwards `/api/*`, so cookies are same-origin and there is no CORS.
+- The Worker adds `x-client-ip`, `x-client-country` and `x-proxy-secret`. The API trusts the IP/country headers only when the secret matches.
+
+### Repository layout
+
+| Path | What it is |
+|---|---|
+| `index.html`, `src/` | React 19 + React Router 7 site, built with Vite 8. |
+| `src/pages/` | `Home`, `Quiz`, `Login`, `Account`, `NotFound`. |
+| `src/components/home/` | Home page sections. |
+| `src/components/quiz/` | One component per quiz screen type. |
+| `src/components/results/` | Post-quiz funnel (`PostQuiz.jsx` drives the stages). |
+| `src/admin/` | Admin panel. Lazy-loaded, only fetched on `/admin`. English only. |
+| `src/quiz/quizData.js` | All quiz content and correct answers. |
+| `src/quiz/iq.js` | IQ formula and the famous-people comparison list. |
+| `src/config/offer.js` | Displayed prices and marketing numbers. |
+| `src/lang/*.json` | Translations (`he`, `es`, `ru`, `it`). English is the fallback text in the source. |
+| `src/i18n/I18nProvider.jsx` | Language from the URL prefix, RTL switch, `t(key, fallback)`. |
+| `src/api.js` | `api()` fetch helper and `track()` analytics helper. |
+| `public/assets/` | Logo, portraits, press logos, quiz SVG art. |
+| `worker/index.js`, `wrangler.jsonc` | Cloudflare Worker: static assets + `/api` proxy. |
+| `server/` | The API (Hono + `postgres`), Dockerfile, compose files, SQL migrations. See [`server/README.md`](server/README.md). |
+| `server.js` | Old Node static server (`npm start`). Not used in production. |
+
+---
+
+## 5. Local development
+
+Requirements: Node 22 (see `.node-version`), Docker (for the dev database).
+
+```sh
+# API
+cd server
+cp .env.example .env        # put your email in ADMIN_EMAILS
+npm install
+npm run db:up               # Postgres in Docker on 127.0.0.1:5433
+npm run dev                 # API on :3000; migrations run on start
+
+# Site (second terminal, repo root)
+npm install
+npm run dev                 # http://localhost:8000, /api proxied to :3000
+```
+
+- Without `RESEND_API_KEY`, login codes are printed in the API log instead of emailed.
+- Without `UPAY_MERCHANT_EMAIL`, `POST /api/checkout` returns 503 and the offer page shows "Payment is unavailable".
+- `npm run build` writes `dist/`; `npm run preview` serves it.
+
+There are no tests, no linter config and no CI.
+
+---
+
+## 6. Deployment
+
+### Site (Cloudflare)
+
+- Worker name `iqsona` ([`wrangler.jsonc`](wrangler.jsonc)). Static assets from `./dist` with SPA fallback; only `/api/*` runs the Worker code.
+- `vars.API_ORIGIN = https://api.iqsona.com`.
+- Secret `PROXY_SECRET` (set with `npx wrangler secret put PROXY_SECRET`). Must equal `PROXY_SECRET` in the API's `.env`.
+- Deploy: `npm run build && npx wrangler deploy`.
+
+### API (VPS)
+
+- Folder on the server: `/home/deploy/projects/iqsona` (contents of `server/` plus the production `.env`).
+- Stack: [`server/docker-compose.yml`](server/docker-compose.yml): `iqsona-api` on `127.0.0.1:8094`, `iqsona-pg` with the `pgdata` volume.
+- Caddy (system service, owns ports 80/443) routes `api.iqsona.com` to `127.0.0.1:8094`.
+- DNS: `api.iqsona.com` is an A record to the VPS, **DNS only** (grey cloud) so Caddy can get its certificate.
+- Update the API: copy the changed `server/` files (never overwrite `.env`), then `docker compose up -d --build` in the folder. Migrations in `server/migrations/` run automatically at start, in filename order, once each (`schema_migrations` table).
+- Backup: `docker exec iqsona-pg pg_dump -U iqsona iqsona | gzip > iqsona-$(date +%F).sql.gz`
+- Logs: `docker logs -f iqsona-api`
+
+### The VPS is shared – read this before you touch it
+
+The server also runs several other, unrelated live projects. A mistake there takes down other sites.
+
+- Do not stop, remove or change containers, volumes, networks or files that are not `iqsona-*`.
+- Do not run a global `docker system prune` / `docker volume prune`.
+- Before a Caddyfile change: back it up as `/etc/caddy/Caddyfile.pre-<change>-<UTC timestamp>`, run `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then `systemctl reload caddy`.
+- Bind container ports to `127.0.0.1` only (Docker bypasses the firewall). Never publish on 80/443.
+- Ports get taken by other projects: 8093 was taken, which is why IQSona uses 8094. Check `ss -ltn` before you pick a port.
+- The disk was above 80% full in November 2026.
+- Server access: ask the project owner. No credentials are in this repo.
+
+---
+
+## 7. Configuration
+
+### API environment (`server/.env`)
+
+| Variable | Needed | Purpose |
+|---|---|---|
+| `DATABASE_URL` | always | Set by compose in production. |
+| `POSTGRES_PASSWORD` | prod | Database password (compose uses it). |
+| `APP_SECRET` | prod | HMAC key for login codes. Long and random. |
+| `ADMIN_EMAILS` | always | Comma-separated. These accounts get `admin` at each login; removing an address demotes it at its next login. |
+| `RESEND_API_KEY` | prod | Email sending. The API will not start in production without it. |
+| `EMAIL_FROM` | optional | Default `IQSona <login@iqsona.com>`. |
+| `PROXY_SECRET` | prod | Shared with the Cloudflare Worker. Without it, client IP is the `x-forwarded-for` value and country is empty. |
+| `UPAY_MERCHANT_EMAIL` | for checkout | UPay account email. Empty = checkout disabled (503). |
+| `UPAY_IPN_KEY` | for checkout | Secret in the notification URL (`?key=`). Empty = no `ipnurl` is sent and all notifications get 403. |
+| `UPAY_LIVE` | optional | `0` = UPay test mode. Default live. |
+| `CHECKOUT_AMOUNT_CENTS` | optional | First charge. Default `100` ($1.00). |
+| `CHECKOUT_CURRENCY` | optional | Default `USD`; `ILS` is sent to UPay as `NIS`. |
+| `SITE_URL`, `API_PUBLIC_URL` | optional | Defaults `https://iqsona.com`, `https://api.iqsona.com`. Used to build UPay return and notification URLs. |
+
+### Site
+
+- [`src/config/offer.js`](src/config/offer.js): displayed prices ($1, then $30), offer countdown (10 min) and the marketing numbers. The **amount actually charged** comes from the server (`CHECKOUT_AMOUNT_CENTS`); keep both in step. The owner decides prices and marketing numbers; do not change them without the owner.
+- `wrangler.jsonc`: see section 6.
+
+---
+
+## 8. How the main parts work
+
+### Quiz
+
+- Content and order: [`src/quiz/quizData.js`](src/quiz/quizData.js). Step types: `memorize`, `question` (plain choice, Likert, picture, number grid), `digits` (flash a sequence), `milestone` (encouragement screen).
+- A question is scored only when `correct` is not `null`. Likert questions, age (`q39`), education (`q40`) and `q36` are not scored.
+- Picture art convention: `public/assets/quiz/<id>/question.svg` and `option-1.svg` … `option-6.svg`. A placeholder shows when the files are missing.
+- Translations: `quiz.<id>.text` and `quiz.<id>.o<optionIndex>` in `src/lang/*.json`.
+- IQ estimate: `85 + 65 × (correct / scored)`, rounded (0% → 85, 100% → 150). The formula exists twice: [`src/quiz/iq.js`](src/quiz/iq.js) and [`server/src/iq.js`](server/src/iq.js). **Keep them the same.** The server value is the one stored.
+
+### Post-quiz funnel and checkout
+
+- [`src/components/results/PostQuiz.jsx`](src/components/results/PostQuiz.jsx) runs the stages `proof → calculating → email → offer`. State is kept in `sessionStorage` (`yourIQ.postQuiz`) for 1 hour so a refresh resumes.
+- The attempt is saved once: `POST /api/me/quiz-attempts` (returns `id`, `iq`). The email goes to `POST /api/me/quiz-attempts/:id/email`.
+- Pay: `POST /api/checkout { attemptId, lang }` creates a `checkouts` row with a reference like `IQ-7F3K9QX2` and returns the UPay form (`action` + hidden `fields`). The browser builds and submits the form. Price and notification URL come from the server, not the page.
+- UPay returns the buyer to `/<lang>/account?checkout=<ref>` (no prefix for English). The account page shows "we're confirming your payment" until the user is a member.
+- The reference travels in `paymentdetails`; the notification handler finds it again to match the payment to the checkout, email and user.
+
+### Accounts and sessions
+
+- Passwordless: `POST /api/auth/request-code` emails a 6-digit code, `POST /api/auth/verify` signs in. Codes: 10-minute life, 5 tries, at most 5 per email and 20 per IP per hour. Only an HMAC of the code is stored.
+- Cookies: `sid` (session, 30 days, only its SHA-256 is stored) and `vid` (anonymous visitor id, 1 year).
+- At sign-in, the visitor's earlier events, quiz attempts (same browser, or same email given after the quiz) and checkouts are linked to the account.
+- `GET /api/me` returns the user, the subscription, `isMember`, and `latestResult` **only for members** (the score is the paid product).
+- Membership rule (`hasAccess` in `server/src/routes/me.js`, and the SQL copy `ACCESS` in `server/src/routes/admin.js`): `active`/`past_due` until `current_period_end` (or with no end), `canceled` until `current_period_end`.
+
+### Analytics
+
+- One `events` table. The browser may send only `page_view`, `quiz_start`, `pricing_view`, `funnel_step` (`POST /api/events`). The server records `signup`, `login`, `quiz_complete`, `email_captured`, `checkout_start`.
+- The admin funnel counts distinct visitors per step and expects `payment_success`, which nothing records yet.
+- Admin dates use the `Asia/Jerusalem` time zone.
+
+### Admin panel
+
+- `/admin` (needs a signed-in user with role `admin`). Pages: Overview (revenue, members, signups, funnel, daily chart), Users (search, detail with payments, attempts and events), Payments (raw provider notifications).
+- On a user page an admin can **grant** N days of membership or **cancel** (ends access now; does not cancel anything in UPay).
+
+### Internationalization
+
+- URL prefix picks the language: `/`, `/he/…`, `/es/…`, `/ru/…`, `/it/…`. Hebrew switches the page to RTL.
+- `t(key, englishFallback)`: missing keys show the English text, so a new string works before it is translated.
+- Login emails exist in English and Hebrew only. The UPay page language is `HE` or `EN` only.
+
+### Database
+
+Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `sessions`, `events`, `quiz_attempts`, `subscriptions` (one row per user), `payments` (every provider notification, verified or not), `checkouts`. Add a change as a new numbered file (`003_….sql`); never edit an applied one.
+
+---
+
+## 9. Known issues and gaps
+
+- **Payments are not verified** and no subscription is activated automatically (see section 3, step 5).
+- **Currency mismatch**: the `payments.amount_agorot` column name and the admin money format (`src/admin/format.js`) assume ILS, but checkout defaults to USD cents. Revenue figures will show the wrong currency symbol. Decide the currency when the UPay handler is written.
+- **`payment_success` is never recorded**, so the admin funnel's "paid" step is always 0.
+- **Admin "cancel"** does not stop a UPay standing order; it must also be cancelled in UPay.
+- **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
+- **"Memorize this number"** step (`number1`, digits 4-7-2-6) is shown, but nothing asks for it later. (The second word, "Elephant", is asked in the calculating screen.)
+- **IQ formula is duplicated** in client and server (see section 8).
+- **`www.iqsona.com`** did not respond.
+- No automated tests, lint or CI.
+
+---
+
+## 10. Quick checks
+
+```sh
+curl https://api.iqsona.com/api/health     # API + database up -> {"ok":true}
+curl https://iqsona.com/api/health         # Worker proxy up  -> {"ok":true} (HTML means the old build is live)
+curl https://api.iqsona.com/api/me         # -> {"user":null} when not signed in
+```
+
+Related docs: [`server/README.md`](server/README.md) (API setup and deploy steps), [`server/.env.example`](server/.env.example).
