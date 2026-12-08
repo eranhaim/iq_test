@@ -4,7 +4,7 @@ import LocaleLink from "./LocaleLink";
 
 export default function SiteHeader() {
   const { t } = useI18n();
-  const { user } = useAuth();
+  const { user, isMember } = useAuth();
 
   return (
     <header className="site-header">
@@ -24,6 +24,11 @@ export default function SiteHeader() {
           <a href="#pricing">{t("nav.pricing", "Pricing")}</a>
         </nav>
         <div className="nav-actions">
+          {isMember && (
+            <LocaleLink to="/train" className="link-btn">
+              {t("nav.training", "Training")}
+            </LocaleLink>
+          )}
           {user ? (
             <LocaleLink to="/account" className="link-btn">
               {t("nav.account", "My account")}

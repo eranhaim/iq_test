@@ -11,8 +11,8 @@ export default function Cta() {
           <h2>{t("cta.title", "Ready to find your IQ Score?")}</h2>
           <p>
             {t(
-              "cta.subtitle",
-              "40 questions. Up to 20 minutes. Your full profile at the end.",
+              "cta.subtitle2",
+              "40 questions. Up to 20 minutes. Free to take.",
             )}
           </p>
         </div>

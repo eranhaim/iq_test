@@ -1,68 +1,47 @@
 import { useI18n } from "../../i18n/I18nProvider";
 
+/**
+ * What the unlocked result contains, and what the number is not. Only what
+ * the product shows (score, correct answers, date); see docs/scoring.md.
+ */
 export default function Insights() {
   const { t } = useI18n();
 
   return (
     <section className="insights container">
       <div className="insight-copy">
-        <h2>{t("insights.title", "See what your score really means.")}</h2>
+        <h2>{t("insights.title2", "What you get, and what it means.")}</h2>
         <p>
           {t(
-            "insights.subtitle",
-            "Discover where you stand, how you compare, and what your score means.",
+            "insights.subtitle2",
+            "The server scores your answers. Your result shows a clear number, without inflated claims.",
           )}
         </p>
         <ul className="check-list">
-          <li>
-            {t("insights.item1", "Your IQ score on the distribution curve")}
-          </li>
-          <li>
-            {t("insights.item2", "Your percentile among other test takers")}
-          </li>
-          <li>
-            {t("insights.item3", "A plain-English explanation of your result")}
-          </li>
-          <li>{t("insights.item4", "A detailed review of all 40 answers")}</li>
+          <li>{t("insights.item1b", "Your estimated IQ score")}</li>
+          <li>{t("insights.item2b", "How many of the scored questions you answered correctly")}</li>
+          <li>{t("insights.item3b", "Your result saved in your account, even after membership ends")}</li>
         </ul>
+        <p className="fine-print">
+          {t(
+            "insights.limit",
+            "The score is an estimate from this test. It is not a clinical or standardised IQ assessment, and it is not compared against a reference population.",
+          )}
+        </p>
       </div>
       <div className="score-panel">
-        <div className="panel-heading">
-          {t("report.title", "Your cognitive report")}
-        </div>
-        <div className="distribution-visual">
-          <div className="curve-area">
-            <div className="curve-line"></div>
-            <div className="marker-dot"></div>
-          </div>
-          <div className="score-scale">
-            <span>70</span>
-            <span>100</span>
-            <span>130</span>
-          </div>
-        </div>
+        <div className="panel-heading">{t("insights.sample", "Example result")}</div>
         <div className="stats-row">
-          <div>
-            <span className="muted">{t("report.better", "Better than")}</span>
-            <strong>91%</strong>
-          </div>
           <div>
             <span className="muted">{t("report.score", "Your IQ score")}</span>
             <strong>120</strong>
           </div>
           <div>
-            <span className="muted">
-              {t("report.above", "Points above average")}
-            </span>
-            <strong>+20</strong>
+            <span className="muted">{t("insights.correct", "Correct answers")}</span>
+            <strong dir="ltr">27 / 33</strong>
           </div>
         </div>
-        <p className="fine-print">
-          {t(
-            "report.note",
-            "Scores follow a normal distribution: average 100, standard deviation 15.",
-          )}
-        </p>
+        <p className="fine-print">{t("insights.sampleNote", "Illustrative numbers, not a real person's result.")}</p>
       </div>
     </section>
   );

@@ -12,12 +12,13 @@ to do next. The rest is reference.
 
 An online IQ test sold as a paid funnel:
 
-1. **Home page** (`/`): marketing page with pricing and FAQ. (Unverified reviews, statistics, press logos and celebrity comparisons were removed in Sprint 2.)
+1. **Home page** (`/`): marketing page with pricing and FAQ. (Unverified reviews, statistics, press logos and celebrity comparisons were removed in Sprint 2. In Sprint 3 the certificate and "cognitive blueprint" sections were removed, and the percentile, normal-distribution and training claims were rewritten to match the product.)
 2. **Quiz** (`/quiz`): 40 timed questions plus memory and "milestone" screens.
 3. **Post-quiz funnel**: "calculating" animation → email capture → checkout screen with full terms and an explicit consent box.
 4. **Checkout**: ₪3 today (IQ result + 7 days of premium), then ₪60/month until cancelled. Runs through a provider-independent interface; today only a **local mock provider** exists. See [`docs/billing.md`](docs/billing.md).
 5. **Account** (`/account`): the purchased result, membership state, next charge, payment history, self-service cancellation.
 6. **Admin panel** (`/admin`): revenue, funnel, users, payments, manual membership grants.
+7. **Premium training** (`/train`): seven training games with five levels each, a daily three-game workout, progress per game and five strategy articles. Members only. See [`docs/premium.md`](docs/premium.md).
 
 Two names are in use:
 
@@ -36,6 +37,7 @@ Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russ
 | Site at `https://iqsona.com` | **Live, but an old build.** The deployed bundle has no `/api` calls, so login, the post-quiz funnel, checkout, account and admin are **not live**. `/api/*` on iqsona.com is not routed to the API (a `POST /api/events` returns 405). |
 | `https://www.iqsona.com` | Did not respond during the check. Probably no DNS record or route. |
 | GitHub | Commits `f7ba74c` (API, accounts, admin, funnel) and `619683b` (port 8094) were only on a local machine until 2026-12-08. They reach GitHub together with this document. |
+| Premium training | Sprint 3 (branch `feature/iqsona-premium`, not deployed): seven games scored on the server, daily workouts, progress, Learn. English and Hebrew complete; Spanish, Russian and Italian show the premium area in English. See [`docs/premium.md`](docs/premium.md). |
 | Payments | Sprint 2 (branch `feature/iqsona-premium`, not deployed): full billing on the server (checkout, verified notifications, 7-day intro, monthly renewals, retries, cancellation, emails queued in `email_outbox`) with a **mock provider only**. No real provider is chosen. Production refuses `PAYMENT_PROVIDER=mock`, so checkout there answers 503 until one is integrated. The old UPay notification endpoint still stores notifications as `unverified`. |
 | Email login | The API runs with `NODE_ENV=production`, which refuses to start without `RESEND_API_KEY`, so a key is set. Not checked: that the key works and that the `iqsona.com` sending domain is verified in Resend. |
 | Not checked from here | Which keys the production `server/.env` on the VPS has (`PAYMENT_PROVIDER`, `UPAY_IPN_KEY`, `PROXY_SECRET`, `ADMIN_EMAILS`), and whether the Cloudflare Worker has the `PROXY_SECRET` secret. |
@@ -88,6 +90,7 @@ UPay ── payment notifications ──► https://api.iqsona.com/api/payments/
 | `src/components/home/` | Home page sections. |
 | `src/components/quiz/` | One component per quiz screen type. |
 | `src/components/results/` | Post-quiz funnel (`PostQuiz.jsx` drives the stages). |
+| `src/premium/` | Premium training area (`/train`). Lazy-loaded. See [`docs/premium.md`](docs/premium.md). |
 | `src/admin/` | Admin panel. Lazy-loaded, only fetched on `/admin`. English only. |
 | `src/quiz/quizData.js` | All quiz content. No correct answers (those are server-only). |
 | `src/billing/plan.js` | Fetches the plan from the API; money and date formatting. |
@@ -234,7 +237,7 @@ The server also runs several other, unrelated live projects. A mistake there tak
 
 ### Database
 
-Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `sessions`, `events`, `quiz_attempts`, `subscriptions` (one row per user), `payments` (initial and renewal payments, plus old unverified UPay notifications), `checkouts`, `email_outbox` (queued emails; nothing sends them yet). Add a change as a new numbered file (`003_….sql`); never edit an applied one.
+Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `sessions`, `events`, `quiz_attempts`, `subscriptions` (one row per user), `payments` (initial and renewal payments, plus old unverified UPay notifications), `checkouts`, `email_outbox` (queued emails; nothing sends them yet), and for premium training `game_levels`, `workouts`, `workout_items`, `game_rounds`. Add a change as a new numbered file (`003_….sql`); never edit an applied one.
 
 ---
 
@@ -242,7 +245,7 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 
 - **No real payment provider.** Billing works end to end with the mock only. Choosing and integrating one (Allpay is one option to evaluate) is the next payment step; see `docs/billing.md` for what it must support.
 - **Emails are queued, not sent** (`email_outbox`). A sender (e.g. Resend) must deliver them before launch.
-- **Premium has no content yet**: it only shows the latest score. Home-page sections (Insights, Blueprint, Certificate, Training) still describe a report, percentile, certificate and training that do not exist; they need the owner's decision before launch.
+- **Premium training: open decisions** (from the spec): calibrate the five levels with pilot data, decide the puzzle pool size, confirm what stays accessible after premium ends (today: history readable, play locked), and match the palette and fonts to real brand assets. Spanish, Russian and Italian premium translations are missing. See [`docs/premium.md`](docs/premium.md).
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
 - **"Memorize this number"** step (`number1`, digits 4-7-2-6) is shown, but nothing asks for it later. (The second word, "Elephant", is asked in the calculating screen.)
 - **Launch blocker: the old answer key is public** (git history and old bundles), so scores can be faked. Reordering options does not fix it; only a replacement question bank does. See `docs/scoring.md`.

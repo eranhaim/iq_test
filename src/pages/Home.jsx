@@ -4,8 +4,6 @@ import SiteFooter from "../components/SiteFooter";
 import Hero from "../components/home/Hero";
 import HowItWorks from "../components/home/HowItWorks";
 import Insights from "../components/home/Insights";
-import Blueprint from "../components/home/Blueprint";
-import Certificate from "../components/home/Certificate";
 import Training from "../components/home/Training";
 import Pricing from "../components/home/Pricing";
 import Faq from "../components/home/Faq";
@@ -23,8 +21,6 @@ export default function Home() {
         <Hero />
         <HowItWorks />
         <Insights />
-        <Blueprint />
-        <Certificate />
         <Training />
         <Pricing />
         <Faq />

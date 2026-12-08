@@ -11,7 +11,7 @@ const LABELS = {
 
 export default function LanguageSwitcher() {
   const { lang, t } = useI18n();
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
 
   function change(event) {
@@ -21,7 +21,7 @@ export default function LanguageSwitcher() {
       ? segments.slice(1)
       : segments;
     const target = `${prefixFor(next)}/${rest.join("/")}` || "/";
-    navigate(target + hash);
+    navigate(target + search + hash);
   }
 
   return (

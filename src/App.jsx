@@ -15,6 +15,8 @@ import NotFound from "./pages/NotFound";
 
 // Admin code is only downloaded by people who open /admin.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
+// Premium training is only downloaded by people who open it.
+const PremiumApp = lazy(() => import("./premium/PremiumApp"));
 
 /** Picks the language from the URL (/he/..., /es/...; none = English) */
 function LocaleShell() {
@@ -46,6 +48,14 @@ const pages = (
     <Route path="login" element={<Login />} />
     <Route path="account" element={<Account />} />
     <Route path="checkout/return" element={<CheckoutReturn />} />
+    <Route
+      path="train/*"
+      element={
+        <Suspense fallback={null}>
+          <PremiumApp />
+        </Suspense>
+      }
+    />
   </>
 );
 

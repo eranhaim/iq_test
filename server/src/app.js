@@ -11,6 +11,7 @@ import { dev } from "./routes/dev.js";
 import { events } from "./routes/events.js";
 import { me } from "./routes/me.js";
 import { payments } from "./routes/payments.js";
+import { premium } from "./routes/premium.js";
 import { upay } from "./routes/upay.js";
 
 /** The API as a Hono app. index.js serves it; the tests call it directly. */
@@ -33,6 +34,7 @@ app.route("/me", me);
 app.route("/checkout", checkout);
 app.route("/admin", admin);
 app.route("/billing", billing);
+app.route("/premium", premium);
 if (config.devTools) app.route("/dev", dev);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));

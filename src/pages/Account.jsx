@@ -131,7 +131,7 @@ function PaymentHistory({ payments }) {
 
 export default function Account() {
   const { t, lang, prefix } = useI18n();
-  const { loading, user, subscription, latestResult, logout, refresh } = useAuth();
+  const { loading, user, subscription, isMember, latestResult, logout, refresh } = useAuth();
   const { pathname, search } = useLocation();
   const [payments, setPayments] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -203,6 +203,16 @@ export default function Account() {
               <dd>{membershipText(subscription, t, lang)}</dd>
             </div>
           </dl>
+
+          {isMember ? (
+            <LocaleLink to="/train" className="btn btn-primary auth-submit">
+              {t("account.training", "Go to training")}
+            </LocaleLink>
+          ) : (
+            <LocaleLink to="/train/progress" className="auth-link">
+              {t("account.history", "My training history")}
+            </LocaleLink>
+          )}
 
           {canCancel && <CancelMembership sub={subscription} onCanceled={onCanceled} />}
 

@@ -11,8 +11,8 @@ export default function HowItWorks() {
         </h2>
         <p>
           {t(
-            "how.subtitle",
-            "Complete the test, get your results, and understand your strengths.",
+            "how.subtitle2",
+            "Complete the test, unlock your score and keep it in your account.",
           )}
         </p>
       </div>
@@ -46,10 +46,10 @@ export default function HowItWorks() {
         </article>
         <article className="step-card">
           <div className="profile-pills">
-            <span>{t("profile.label", "Cognitive profile")}</span>
+            <span>{t("profile.label2", "Your account")}</span>
           </div>
           <div className="step-num">03</div>
-          <h3>{t("step3.title", "Understand your strengths")}</h3>
+          <h3>{t("step3.title2", "Keep your result")}</h3>
           <p>
             {t(
               "step3.text2",

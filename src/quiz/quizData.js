@@ -143,9 +143,9 @@ export const quizFlow = [
   picture("q31"),
   milestone(
     "m3",
-    "A pattern is starting to show in how you think",
+    "Almost there",
     "",
-    "Every answer adds detail to your cognitive profile. A few more answers to complete it.",
+    "A few more questions and the test is complete.",
   ),
   picture("q32"),
   picture("q33"),

@@ -27,6 +27,7 @@ export default function Pricing() {
         <ul className="check-list compact">
           <li>{t("pricing.item_score", "Your IQ score, yours to keep")}</li>
           <li>{fill(t("post.checkout.inc_premium", "{days} days of premium membership"), values)}</li>
+          <li>{t("pricing.item_training", "Premium includes seven training games, a daily workout and your progress history")}</li>
           <li>{t("pricing.item_cancel", "Cancel anytime on your account page")}</li>
         </ul>
       </div>

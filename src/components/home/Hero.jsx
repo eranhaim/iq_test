@@ -10,8 +10,8 @@ export default function Hero() {
         <h1>{t("hero.title", "Know your IQ. Know yourself better.")}</h1>
         <p>
           {t(
-            "hero.subtitle",
-            "Complete 40 questions on patterns, numbers, logic, and memory to get your IQ score and cognitive profile.",
+            "hero.subtitle2",
+            "Complete 40 questions on patterns, numbers, logic, and memory to get your estimated IQ score.",
           )}
         </p>
         <LocaleLink to="/quiz" className="btn btn-primary large">
@@ -52,7 +52,6 @@ export default function Hero() {
           </svg>
           <div className="result-meta">
             <span>40 questions · Up to 20 minutes</span>
-            <span>Detailed results</span>
           </div>
         </div>
       </div>
