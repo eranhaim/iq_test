@@ -28,10 +28,17 @@ No countdowns, reviews, discounts or "people tested today" numbers are shown.
 - **Payment status**: only a verified provider notification (signature, amount,
   currency, checkout reference) or a server-initiated renewal charge. The return
   URL the buyer lands on grants nothing; `/checkout/return` asks the server.
-- **Renewals**: the server charges the saved payment method (a provider token)
-  when a renewal is due. There is no standing order at the provider, so
-  **cancelling is purely on our side**: once `next_charge_at` is cleared, nothing
-  can charge the buyer again.
+- **Renewals** work in either of two modes, chosen by the provider
+  (`subscriptions.billing_mode`):
+  - `merchant`: the server charges a saved payment-method token when a renewal
+    is due. Cancelling is purely on our side: once `next_charge_at` is cleared,
+    nothing starts a new charge.
+  - `provider`: the provider runs the subscription and notifies us of each
+    renewal (`subscription_renewed`, `subscription_renewal_failed`,
+    `subscription_ended`). Cancelling also calls the provider; until it
+    confirms, `provider_cancel_pending` stays set and the billing job retries.
+  In both modes, money taken after a confirmed cancellation is refunded
+  automatically (`auto_refund`, then a `refund_issued` email).
 
 ## Lifecycle
 
@@ -74,18 +81,28 @@ successful renewal, failure and cancellation also queues an email.
 
 ## Safety
 
-- Every write that decides money runs in a transaction that locks the row
-  (`SELECT … FOR UPDATE`): checkout for notifications, subscription for
-  renewals and cancellation. The renewal loop takes rows with `SKIP LOCKED` and
-  calls the provider inside the lock, so a cancellation either happens first
-  (no charge) or after (it applies from the next period). Tested.
+- Every write that decides money runs in a short transaction that locks the
+  row (`SELECT … FOR UPDATE`): checkout for notifications, subscription for
+  renewals and cancellation.
+- **No lock or transaction is held while a provider is called.** A merchant
+  renewal is (1) *claimed*: lock, record a `pending` payment with its
+  idempotency key, mark `charging_payment_id`, push `next_charge_at` one hour
+  ahead as a lease, commit; (2) *charged* with nothing open; (3) *settled*:
+  lock again and apply the answer to the row as it is now. If the member
+  cancelled in between, the charge gives no new period and is refunded. The
+  same holds for provider-side cancel and refund calls. A test cancels from
+  inside the provider call; with a lock held it would hang.
 - Duplicate notifications: `payments` has a unique `(provider, provider_txn_id)`;
   a repeat is acknowledged and changes nothing. A *different* successful payment
   for an already-paid checkout, or by a buyer who already has premium, is
   stored with `needs_refund` for an admin.
 - Renewal charges carry an idempotency key `renewal:<subscription>:<period>:<attempt>`.
   If the provider's answer is unknown (timeout), the charge is retried an hour
-  later with the **same** key, so the provider can't charge twice.
+  later with the **same** key, so the provider can't charge twice. If the
+  member cancelled meanwhile, the job does not retry: it asks the provider
+  (`lookupCharge`) what happened, refunds a charge that went through and closes
+  one that never happened. A worker that crashes mid-charge is covered the
+  same way.
 - Wrong amount, wrong currency, unknown checkout or wrong provider: stored as
   `rejected`, grants nothing.
 - No card data ever reaches our server: the buyer pays on the provider's page;
@@ -106,15 +123,22 @@ provider must offer:
 - `parseNotification({ rawBody, headers, query })` → a verified, normalized
   event `{ ref, providerTxnId, outcome: "paid" | "failed", amountMinor, currency, paymentMethodToken }`,
   or throws `InvalidNotification`.
-- `chargeSavedPaymentMethod({ token, amountMinor, currency, idempotencyKey, description })`
-  → `{ ok, providerTxnId, failureReason }`; throws if the outcome is unknown.
+- `capabilities`: `{ merchantInitiatedCharges, managedSubscriptions }`.
+- `refundPayment({ providerTxnId, amountMinor, currency, idempotencyKey })`.
+- Merchant mode: `chargeSavedPaymentMethod({ token, amountMinor, currency, idempotencyKey, description })`
+  → `{ ok, providerTxnId, failureReason }` (throws if the outcome is unknown),
+  and `lookupCharge({ idempotencyKey })` → that result or `null`.
+- Provider mode: `createCheckoutSession` also gets `recurring: { amountMinor,
+  currency, interval, startAt }`; notifications carry `providerSubscriptionId`;
+  `cancelSubscription({ providerSubscriptionId, idempotencyKey })`.
 
 Notifications arrive at `POST /api/payments/<provider>/notify`.
 
-### Mock provider (the only one today)
+### Mock providers (the only ones today)
 
-[`server/src/payments/mock.js`](../server/src/payments/mock.js). Used by default
-outside production, refused in production. It serves a "TEST MODE" page with
+[`server/src/payments/mock.js`](../server/src/payments/mock.js): `mock`
+(merchant mode, the default outside production) and `mock_managed` (provider
+mode; set `PAYMENT_PROVIDER=mock_managed`). Both are refused in production. It serves a "TEST MODE" page with
 three buttons (pay, pay but make later renewals fail, decline) and no card
 fields; completing it sends a notification signed with `MOCK_PROVIDER_SECRET`,
 processed exactly like a real one.
@@ -125,9 +149,11 @@ Nothing is chosen. **Allpay** is one possible option to evaluate, not a
 decision. Before choosing any provider, confirm that it supports: a hosted page,
 signed (verifiable) server notifications, **tokenizing the card for
 merchant-initiated charges** with an idempotency key, amounts in agorot/ILS,
-and refunds via API. If a provider only offers its own standing orders instead
-of tokens, cancellation must also cancel the order at the provider; the design
-above would need that extra step.
+and refunds via API, plus **either** tokenized merchant-initiated charges with
+an idempotency key and a way to look a charge up by that key, **or** managed
+subscriptions with signed renewal notifications and an API to cancel them.
+Both modes are implemented and tested against the mocks; a real adapter only
+has to map the provider's API onto the interface.
 
 ## Local testing
 

@@ -57,6 +57,8 @@ me.post("/subscription/cancel", requireUser, async (c) => {
   return c.json({
     subscription: publicSubscription(result.subscription),
     alreadyCanceled: !!result.alreadyCanceled,
+    // A renewal was already being charged; if it goes through it is refunded.
+    chargeInProgress: !!result.chargeInProgress,
   });
 });
 

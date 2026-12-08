@@ -55,6 +55,12 @@ When you add, remove or reorder a question or its options, edit both
 
 ## The answer key that leaked
 
+> **Unresolved launch risk.** The current question bank's answers are public.
+> Scores can be faked by anyone who has the old key, so a score is not a
+> trustworthy measurement until a replacement question bank is in place.
+> This blocks presenting results as meaningful at launch; it is not fixed by
+> any code in this repository.
+
 Until commit `f33131b` the correct answers were in the site's code
 (`src/quiz/quizData.js`), so they are in this repository's git history and
 were in every production bundle served before then. Anyone who saw either can

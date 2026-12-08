@@ -90,6 +90,10 @@ checkout.post("/", async (c) => {
     lang,
     returnUrl: `${config.siteUrl}${prefix}/checkout/return?ref=${row.ref}`,
     notifyUrl: `${config.apiPublicUrl}/api/payments/${provider.name}/notify`,
+    // Only providers that run the subscription themselves need its terms.
+    recurring: provider.capabilities?.managedSubscriptions
+      ? { amountMinor: PLAN.renewalMinor, currency: PLAN.currency, interval: "month", startAt: firstRenewalAt }
+      : undefined,
   });
   return c.json({ ref: row.ref, redirect: session.redirect });
 });

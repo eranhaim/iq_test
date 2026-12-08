@@ -49,6 +49,6 @@ export const config = {
 if (isProd && !config.resendApiKey) {
   throw new Error("RESEND_API_KEY is required in production");
 }
-if (isProd && config.paymentProvider === "mock") {
-  throw new Error("PAYMENT_PROVIDER=mock is not allowed in production");
+if (isProd && config.paymentProvider.startsWith("mock")) {
+  throw new Error("Mock payment providers are not allowed in production");
 }

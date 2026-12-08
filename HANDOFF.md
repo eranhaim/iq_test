@@ -245,7 +245,7 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 - **Premium has no content yet**: it only shows the latest score. Home-page sections (Insights, Blueprint, Certificate, Training) still describe a report, percentile, certificate and training that do not exist; they need the owner's decision before launch.
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
 - **"Memorize this number"** step (`number1`, digits 4-7-2-6) is shown, but nothing asks for it later. (The second word, "Elephant", is asked in the calculating screen.)
-- **The old answer key is in git history** and old bundles. Reordering options does not fix it; a new item bank does. See `docs/scoring.md`.
+- **Launch blocker: the old answer key is public** (git history and old bundles), so scores can be faked. Reordering options does not fix it; only a replacement question bank does. See `docs/scoring.md`.
 - **The "calculating" screen** is a timed animation, not real work; the owner should decide whether to keep it.
 - **`www.iqsona.com`** did not respond.
 - No lint or CI yet (server tests exist: `cd server && npm test`).

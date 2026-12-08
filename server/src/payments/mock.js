@@ -55,6 +55,10 @@ export function signedNotification(event) {
 
 const tokenOverrides = new Map();
 const chargeResults = new Map();
+const refunds = new Map();
+const managedSubscriptions = new Map(); // providerSubscriptionId -> "active" | "canceled"
+const failNext = { refund: false, cancel: false };
+let chargeHook = null;
 
 /** Test and dev controls. */
 export const mockControls = {
@@ -62,82 +66,175 @@ export const mockControls = {
   setTokenOutcome: (token, outcome) => tokenOverrides.set(token, outcome),
   /** How many renewal charges the mock has actually performed. */
   chargeCount: () => chargeResults.size,
+  /** How many refunds it has made. */
+  refundCount: () => refunds.size,
+  /** The provider-side state of a provider-managed subscription. */
+  managedSubscription: (id) => managedSubscriptions.get(id) ?? null,
+  /** Make the next refund / provider-side cancel call throw (provider unreachable). */
+  failNextRefund: () => {
+    failNext.refund = true;
+  },
+  failNextCancel: () => {
+    failNext.cancel = true;
+  },
+  /**
+   * Runs while a charge is "at the provider", before it answers. Returning
+   * "lose_response" makes the charge go through but the answer get lost.
+   */
+  setChargeHook: (fn) => {
+    chargeHook = fn;
+  },
   reset() {
     tokenOverrides.clear();
     chargeResults.clear();
+    refunds.clear();
+    managedSubscriptions.clear();
+    failNext.refund = false;
+    failNext.cancel = false;
+    chargeHook = null;
   },
 };
 
 export const newToken = (renewals = "ok") =>
   `mocktok_${renewals === "ok" ? "ok" : "fail"}_${crypto.randomBytes(9).toString("base64url")}`;
 
-export const mockProvider = {
-  name: "mock",
-
-  createCheckoutSession({ ref, amountMinor, currency, description, customerEmail, lang, returnUrl, notifyUrl }) {
-    const session = signSession({
-      ref,
-      amountMinor,
-      currency,
-      description,
-      customerEmail,
-      lang,
-      returnUrl,
-      notifyUrl,
-      exp: Date.now() + SESSION_TTL_MS,
-    });
-    return {
-      redirect: {
-        url: `/api/payments/mock/checkout?session=${encodeURIComponent(session)}`,
-        method: "GET",
-      },
-    };
-  },
-
-  parseNotification({ rawBody, headers }) {
-    const signature = headers["x-mock-signature"];
-    if (!safeEqual(signature, hmac(`notify:${rawBody}`))) {
-      throw new InvalidNotification("bad signature");
-    }
-    let event;
-    try {
-      event = JSON.parse(rawBody);
-    } catch {
-      throw new InvalidNotification("bad json");
-    }
-    const ok =
-      (event.type === "payment_succeeded" || event.type === "payment_failed") &&
-      typeof event.providerTxnId === "string" &&
-      typeof event.ref === "string" &&
-      Number.isInteger(event.amountMinor) &&
-      typeof event.currency === "string";
-    if (!ok) throw new InvalidNotification("bad fields");
-    return {
-      type: event.type,
-      providerTxnId: event.providerTxnId,
-      ref: event.ref,
-      amountMinor: event.amountMinor,
-      currency: event.currency,
-      paymentMethodToken: typeof event.paymentMethodToken === "string" ? event.paymentMethodToken : null,
-      failureReason: typeof event.failureReason === "string" ? event.failureReason : null,
-    };
-  },
-
-  async chargeSavedPaymentMethod({ token, amountMinor, currency, idempotencyKey }) {
-    if (chargeResults.has(idempotencyKey)) return chargeResults.get(idempotencyKey);
-    const outcome =
-      tokenOverrides.get(token) ??
-      (token?.startsWith("mocktok_ok_") ? "ok" : token?.startsWith("mocktok_fail_") ? "fail" : "fail");
-    if (outcome === "error") throw new Error("mock provider unreachable");
-    const providerTxnId = `mock_txn_${crypto.createHash("sha256").update(idempotencyKey).digest("hex").slice(0, 20)}`;
-    const result =
-      outcome === "ok"
-        ? { ok: true, providerTxnId, amountMinor, currency }
-        : { ok: false, providerTxnId, failureReason: "card_declined" };
-    chargeResults.set(idempotencyKey, result);
-    return result;
-  },
+export const newProviderSubscription = () => {
+  const id = `mocksub_${crypto.randomBytes(9).toString("base64url")}`;
+  managedSubscriptions.set(id, "active");
+  return id;
 };
+
+const TYPES = new Set([
+  "payment_succeeded",
+  "payment_failed",
+  "subscription_renewed",
+  "subscription_renewal_failed",
+  "subscription_ended",
+]);
+const str = (v) => (typeof v === "string" ? v : null);
+
+/**
+ * Two mock providers share this code:
+ *  - "mock": merchant-initiated renewals (we charge a saved token).
+ *  - "mock_managed": the provider runs the subscription and notifies us of
+ *    each renewal; cancelling must be confirmed by the provider.
+ */
+function makeMockProvider(name, { managed }) {
+  return {
+    name,
+    capabilities: { merchantInitiatedCharges: !managed, managedSubscriptions: managed },
+
+    createCheckoutSession({ ref, amountMinor, currency, description, customerEmail, lang, returnUrl, notifyUrl, recurring }) {
+      const session = signSession({
+        provider: name,
+        ref,
+        amountMinor,
+        currency,
+        description,
+        customerEmail,
+        lang,
+        returnUrl,
+        notifyUrl,
+        recurring: managed ? recurring ?? null : null,
+        exp: Date.now() + SESSION_TTL_MS,
+      });
+      return {
+        redirect: {
+          url: `/api/payments/mock/checkout?session=${encodeURIComponent(session)}`,
+          method: "GET",
+        },
+      };
+    },
+
+    parseNotification({ rawBody, headers }) {
+      const signature = headers["x-mock-signature"];
+      if (!safeEqual(signature, hmac(`notify:${rawBody}`))) {
+        throw new InvalidNotification("bad signature");
+      }
+      let event;
+      try {
+        event = JSON.parse(rawBody);
+      } catch {
+        throw new InvalidNotification("bad json");
+      }
+      if (!event || !TYPES.has(event.type)) throw new InvalidNotification("bad type");
+      const isCheckout = event.type.startsWith("payment_");
+      const ok = isCheckout
+        ? typeof event.providerTxnId === "string" &&
+          typeof event.ref === "string" &&
+          Number.isInteger(event.amountMinor) &&
+          typeof event.currency === "string"
+        : managed &&
+          typeof event.providerSubscriptionId === "string" &&
+          (event.type === "subscription_ended" ||
+            (typeof event.providerTxnId === "string" &&
+              Number.isInteger(event.amountMinor) &&
+              typeof event.currency === "string"));
+      if (!ok) throw new InvalidNotification("bad fields");
+      return {
+        type: event.type,
+        providerTxnId: str(event.providerTxnId),
+        ref: str(event.ref),
+        amountMinor: Number.isInteger(event.amountMinor) ? event.amountMinor : null,
+        currency: str(event.currency),
+        paymentMethodToken: str(event.paymentMethodToken),
+        providerSubscriptionId: str(event.providerSubscriptionId),
+        failureReason: str(event.failureReason),
+      };
+    },
+
+    ...(managed
+      ? {
+          async cancelSubscription({ providerSubscriptionId }) {
+            if (failNext.cancel) {
+              failNext.cancel = false;
+              throw new Error("mock provider unreachable");
+            }
+            if (managedSubscriptions.has(providerSubscriptionId)) {
+              managedSubscriptions.set(providerSubscriptionId, "canceled");
+            }
+            return { ok: true };
+          },
+        }
+      : {
+          async chargeSavedPaymentMethod({ token, amountMinor, currency, idempotencyKey }) {
+            if (chargeResults.has(idempotencyKey)) return chargeResults.get(idempotencyKey);
+            const hook = chargeHook ? await chargeHook({ token, idempotencyKey }) : null;
+            const outcome =
+              tokenOverrides.get(token) ??
+              (token?.startsWith("mocktok_ok_") ? "ok" : "fail");
+            if (outcome === "error") throw new Error("mock provider unreachable");
+            const providerTxnId = `mock_txn_${crypto.createHash("sha256").update(idempotencyKey).digest("hex").slice(0, 20)}`;
+            const result =
+              outcome === "ok"
+                ? { ok: true, providerTxnId, amountMinor, currency }
+                : { ok: false, providerTxnId, failureReason: "card_declined" };
+            chargeResults.set(idempotencyKey, result);
+            if (hook === "lose_response") throw new Error("mock provider timed out after charging");
+            return result;
+          },
+
+          /** What happened to a charge with this key, without charging. null = never made. */
+          async lookupCharge({ idempotencyKey }) {
+            return chargeResults.get(idempotencyKey) ?? null;
+          },
+        }),
+
+    async refundPayment({ providerTxnId, amountMinor, idempotencyKey }) {
+      if (refunds.has(idempotencyKey)) return refunds.get(idempotencyKey);
+      if (failNext.refund) {
+        failNext.refund = false;
+        throw new Error("mock provider unreachable");
+      }
+      const result = { ok: true, refundTxnId: `mock_refund_${providerTxnId}`, amountMinor };
+      refunds.set(idempotencyKey, result);
+      return result;
+    },
+  };
+}
+
+export const mockProvider = makeMockProvider("mock", { managed: false });
+export const mockManagedProvider = makeMockProvider("mock_managed", { managed: true });
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

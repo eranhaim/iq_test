@@ -11,12 +11,14 @@ let app;
 let clock;
 let runBilling;
 let mock;
+let config;
 
 before(async () => {
   ({ sql, app } = await setup());
   ({ clock } = await import("../src/clock.js"));
   ({ runBilling } = await import("../src/billing/subscriptions.js"));
   mock = await import("../src/payments/mock.js");
+  ({ config } = await import("../src/config.js"));
 });
 after(teardown);
 beforeEach(() => {
@@ -440,11 +442,18 @@ describe("subscription lifecycle", () => {
       assert.ok(renewals.length <= 1, "at most one charge");
       assert.ok(s.cancel_at_period_end || s.status === "canceled", "cancellation stuck");
       assert.equal(s.next_charge_at, null);
-      if (renewals.length === 1) {
-        // Charged before the cancel was confirmed: the month is paid for.
+      if (renewals.length === 1 && renewals[0].status === "paid" && !renewals[0].needs_refund) {
+        // Kept only if it was settled before the cancellation was confirmed.
+        assert.ok(renewals[0].updated_at <= s.canceled_at, "a charge settled after cancel was kept");
         assert.equal(s.status, "active");
         assert.ok(s.current_period_end > clock.now());
       }
+    }
+    // Charges that raced a cancellation are refunded by the next run.
+    await runBilling();
+    for (const p of buyers) {
+      const kept = (await paymentsOf(p.userId)).filter((x) => x.kind === "renewal" && x.needs_refund);
+      assert.equal(kept.length, 0, "refund pending");
     }
     const chargesBefore = mock.mockControls.chargeCount();
     advance(70 * DAY);
@@ -464,6 +473,191 @@ describe("subscription lifecycle", () => {
     const me = (await b.get("/api/me")).json;
     assert.equal(me.isMember, false);
     assert.equal(me.subscription.state, "expired");
+  });
+});
+
+describe("no locks across provider calls", () => {
+  beforeEach(async () => {
+    await sql`UPDATE subscriptions SET status = 'expired', next_charge_at = NULL,
+              cancel_at_period_end = false, current_period_end = now() - interval '1 day'`;
+  });
+
+  test("a member can cancel while their renewal is at the provider; that charge is refunded", async () => {
+    const p = await buyer();
+    const { b } = await signedIn(p.email);
+    let cancelResponse;
+    mock.mockControls.setChargeHook(async () => {
+      // If billing held the subscription lock here, this request would block forever.
+      cancelResponse = await b.post("/api/me/subscription/cancel", {});
+    });
+    advance(7 * DAY + 60_000);
+    const run = await runBilling();
+    assert.equal(cancelResponse.status, 200);
+    assert.equal(cancelResponse.json.chargeInProgress, true);
+    assert.equal(run.renewed, 0, "no new period after a confirmed cancellation");
+    assert.equal(run.refunded, 1);
+    const [renewal] = (await paymentsOf(p.userId)).filter((x) => x.kind === "renewal");
+    assert.equal(renewal.status, "refunded");
+    assert.equal(mock.mockControls.refundCount(), 1);
+    const s = await sub(p.userId);
+    assert.equal(s.renewal_count, 0);
+    assert.equal(s.charging_payment_id, null);
+    assert.ok((await emailsTo(p.email)).some((e) => e.template === "refund_issued"));
+    assert.equal((await b.get("/api/me")).json.isMember, false, "the intro period is over");
+  });
+
+  test("an unknown outcome after cancelling is looked up, never charged again", async () => {
+    const p = await buyer();
+    const { b } = await signedIn(p.email);
+    mock.mockControls.setChargeHook(async () => "lose_response");
+    advance(7 * DAY + 60_000);
+    assert.equal((await runBilling()).uncertain, 1);
+    mock.mockControls.setChargeHook(null);
+    await b.post("/api/me/subscription/cancel", {});
+    const charges = mock.mockControls.chargeCount();
+    advance(2 * 60 * 60 * 1000);
+    const run = await runBilling();
+    assert.equal(run.reconciled, 1);
+    assert.equal(run.refunded, 1, "the charge that went through is refunded");
+    assert.equal(mock.mockControls.chargeCount(), charges, "no new charge attempt");
+    const renewals = (await paymentsOf(p.userId)).filter((x) => x.kind === "renewal");
+    assert.deepEqual(renewals.map((x) => x.status), ["refunded"]);
+  });
+
+  test("a refund the provider can't take now is retried", async () => {
+    const p = await buyer();
+    const { b } = await signedIn(p.email);
+    mock.mockControls.setChargeHook(async () => {
+      await b.post("/api/me/subscription/cancel", {});
+      mock.mockControls.failNextRefund();
+    });
+    advance(7 * DAY + 60_000);
+    assert.equal((await runBilling()).refunded, 0);
+    assert.equal((await runBilling()).refunded, 1);
+    assert.equal((await runBilling()).refunded, 0, "refunded once");
+    assert.equal(mock.mockControls.refundCount(), 1);
+  });
+});
+
+describe("provider-managed subscriptions", () => {
+  beforeEach(async () => {
+    await sql`UPDATE subscriptions SET status = 'expired', next_charge_at = NULL,
+              cancel_at_period_end = false, current_period_end = now() - interval '1 day'`;
+  });
+
+  const managedNotify = (event) => {
+    const { rawBody, headers } = mock.signedNotification(event);
+    return app.request("/api/payments/mock_managed/notify", { method: "POST", headers, body: rawBody });
+  };
+  const renewal = (s, extra = {}) =>
+    managedNotify({
+      type: "subscription_renewed",
+      providerSubscriptionId: s.provider_subscription_id,
+      providerTxnId: `mm_${crypto.randomBytes(6).toString("hex")}`,
+      amountMinor: 6000,
+      currency: "ILS",
+      ...extra,
+    });
+
+  /** Buys through the provider that runs the subscription itself. */
+  async function managedBuyer() {
+    const previous = config.paymentProvider;
+    config.paymentProvider = "mock_managed";
+    try {
+      const p = await buyer();
+      return { ...p, ...(await signedIn(p.email)) };
+    } finally {
+      config.paymentProvider = previous;
+    }
+  }
+
+  test("checkout creates a provider subscription; our job never charges it", async () => {
+    const p = await managedBuyer();
+    const s = await sub(p.userId);
+    assert.equal(s.billing_mode, "provider");
+    assert.match(s.provider_subscription_id, /^mocksub_/);
+    assert.equal(s.provider_ref, null, "no card token is kept");
+    advance(7 * DAY + 60_000);
+    const run = await runBilling();
+    assert.equal(run.renewed + run.failed + run.uncertain, 0);
+    assert.equal(mock.mockControls.chargeCount(), 0);
+  });
+
+  test("renewal notifications extend the period; duplicates and wrong amounts don't", async () => {
+    const p = await managedBuyer();
+    const s0 = await sub(p.userId);
+    advance(7 * DAY);
+    const txn = "mm_fixed_txn_1";
+    assert.equal((await renewal(s0, { providerTxnId: txn })).status, 200);
+    assert.equal((await (await renewal(s0, { providerTxnId: txn })).json()).result, "duplicate_notification");
+    assert.equal((await (await renewal(s0, { amountMinor: 100 })).json()).result, "rejected");
+    const s = await sub(p.userId);
+    assert.equal(s.status, "active");
+    assert.equal(s.renewal_count, 1);
+    assert.equal(+s.current_period_end, +addMonths(s0.anchor_at, 1));
+    assert.equal((await p.b.get("/api/me")).json.isMember, true);
+  });
+
+  test("cancelling stops the subscription at the provider", async () => {
+    const p = await managedBuyer();
+    const s0 = await sub(p.userId);
+    const res = await p.b.post("/api/me/subscription/cancel", {});
+    assert.equal(res.json.subscription.state, "canceling");
+    assert.equal(mock.mockControls.managedSubscription(s0.provider_subscription_id), "canceled");
+    assert.equal((await sub(p.userId)).provider_cancel_pending, false);
+  });
+
+  test("a provider-side cancel that fails is retried by the billing job", async () => {
+    const p = await managedBuyer();
+    const s0 = await sub(p.userId);
+    mock.mockControls.failNextCancel();
+    await p.b.post("/api/me/subscription/cancel", {});
+    assert.equal((await sub(p.userId)).provider_cancel_pending, true);
+    assert.equal(mock.mockControls.managedSubscription(s0.provider_subscription_id), "active");
+    assert.equal((await runBilling()).providerCancels, 1);
+    assert.equal(mock.mockControls.managedSubscription(s0.provider_subscription_id), "canceled");
+  });
+
+  test("a renewal the provider takes after the member cancelled is refunded", async () => {
+    const p = await managedBuyer();
+    const s0 = await sub(p.userId);
+    await p.b.post("/api/me/subscription/cancel", {});
+    advance(7 * DAY);
+    const res = await renewal(s0);
+    assert.equal((await res.json()).result, "refund_due");
+    assert.equal((await runBilling()).refunded, 1);
+    const s = await sub(p.userId);
+    assert.equal(s.renewal_count, 0);
+    assert.equal((await p.b.get("/api/me")).json.isMember, false);
+  });
+
+  test("a declined renewal pauses premium; the provider ending it expires it", async () => {
+    const p = await managedBuyer();
+    const s0 = await sub(p.userId);
+    advance(7 * DAY);
+    await managedNotify({
+      type: "subscription_renewal_failed",
+      providerSubscriptionId: s0.provider_subscription_id,
+      providerTxnId: "mm_failed_1",
+      amountMinor: 6000,
+      currency: "ILS",
+      failureReason: "card_declined",
+    });
+    assert.equal((await sub(p.userId)).status, "past_due");
+    assert.equal((await p.b.get("/api/me")).json.isMember, false);
+    await managedNotify({ type: "subscription_ended", providerSubscriptionId: s0.provider_subscription_id });
+    assert.equal((await sub(p.userId)).status, "expired");
+  });
+
+  test("notifications for the other mode or with a bad signature are refused", async () => {
+    const forged = await app.request("/api/payments/mock_managed/notify", {
+      method: "POST",
+      headers: { "x-mock-signature": "nope" },
+      body: JSON.stringify({ type: "subscription_ended", providerSubscriptionId: "x" }),
+    });
+    assert.equal(forged.status, 400);
+    const wrongMode = await notify({ type: "subscription_ended", providerSubscriptionId: "x" });
+    assert.equal(wrongMode.status, 400, "the merchant-mode provider has no subscription events");
   });
 });
 

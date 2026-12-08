@@ -117,6 +117,22 @@ const TEMPLATES = {
         `תוצאת ה-IQ שרכשת נשארת שלך: ${d.accountUrl}`,
     }),
   },
+  refund_issued: {
+    en: (d) => ({
+      subject: `We refunded ${d.amount}`,
+      body:
+        `A renewal charge of ${d.amount} went through just as you cancelled your membership. ` +
+        `We have refunded it in full; it can take a few days to appear on your statement.\n\n` +
+        `Your account: ${d.accountUrl}`,
+    }),
+    he: (d) => ({
+      subject: `החזרנו לך ${d.amount}`,
+      body:
+        `חיוב חידוש בסך ${d.amount} עבר בדיוק כשביטלת את המנוי. ` +
+        `החזרנו אותו במלואו; ייתכן שיחלפו כמה ימים עד שיופיע בפירוט החיובים.\n\n` +
+        `החשבון שלך: ${d.accountUrl}`,
+    }),
+  },
 };
 
 /**
