@@ -82,3 +82,35 @@ export async function requireAdmin(c, next) {
   if (user.role !== "admin") return c.json({ error: "forbidden" }, 403);
   await next();
 }
+
+/**
+ * Private by default: no API response may be stored by the browser or any
+ * cache (results, assessment steps and account data are per person).
+ */
+export async function noStore(c, next) {
+  await next();
+  c.header("Cache-Control", "no-store");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "no-referrer");
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const allowedOrigins = () => {
+  const origins = new Set([new URL(config.siteUrl).origin]);
+  if (!config.isProd) for (const o of ["http://localhost:8000", "http://127.0.0.1:8000"]) origins.add(o);
+  return origins;
+};
+
+/**
+ * Refuses state-changing requests that a browser marks as coming from
+ * another site. Session cookies are already SameSite=Lax; this also covers
+ * same-site subdomains. Requests without an Origin header (non-browser
+ * clients, tests) pass; payment providers' callbacks are mounted before this.
+ */
+export async function sameOrigin(c, next) {
+  if (!SAFE_METHODS.has(c.req.method)) {
+    const origin = c.req.header("origin");
+    if (origin && !allowedOrigins().has(origin)) return c.json({ error: "cross_origin" }, 403);
+  }
+  await next();
+}
