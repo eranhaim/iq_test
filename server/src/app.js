@@ -48,6 +48,7 @@ app.onError((err, c) => {
     const error = err.status === 413 ? "payload_too_large" : "bad_request";
     return c.json({ error }, err.status);
   }
-  console.error(err);
+  // Message and stack only: error objects can carry query parameters (emails).
+  console.error(`unhandled error on ${c.req.method} ${c.req.path}: ${err?.stack || err}`);
   return c.json({ error: "server_error" }, 500);
 });
