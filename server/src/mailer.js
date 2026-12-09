@@ -4,17 +4,22 @@
  * to read unsent rows. `dedupeKey` makes every email idempotent, so a retried
  * job or a duplicate notification never sends the same email twice.
  */
+import { clock } from "./clock.js";
 import { config } from "./config.js";
+import { EXTRA_TEMPLATES } from "./email/billingTemplates.js";
+
+export const EMAIL_LANGS = ["en", "he", "es", "ru", "it"];
+const LOCALE = { en: "en-GB", he: "he-IL", es: "es-ES", ru: "ru-RU", it: "it-IT" };
 
 const money = (minor, currency, lang) =>
-  new Intl.NumberFormat(lang === "he" ? "he-IL" : "en-IL", {
+  new Intl.NumberFormat(LOCALE[lang] ?? "en-GB", {
     style: "currency",
     currency,
     currencyDisplay: "narrowSymbol",
   }).format(minor / 100);
 
 const date = (value, lang) =>
-  new Date(value).toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", {
+  new Date(value).toLocaleDateString(LOCALE[lang] ?? "en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -135,12 +140,17 @@ const TEMPLATES = {
   },
 };
 
+for (const [name, langs] of Object.entries(EXTRA_TEMPLATES)) Object.assign(TEMPLATES[name], langs);
+export const TEMPLATE_NAMES = Object.keys(TEMPLATES);
+export const renderTemplate = (template, lang, data) => TEMPLATES[template][lang](data);
+
 /**
  * Queues one email. `data` may hold raw values; money ({ minor, currency })
  * and dates (Date) are formatted for the recipient's language.
  */
 export async function queueEmail(sql, { to, userId = null, template, lang, data = {}, dedupeKey = null }) {
-  const l = lang === "he" ? "he" : "en";
+  // Every template exists in every language; only an unknown language falls back to English.
+  const l = EMAIL_LANGS.includes(lang) ? lang : "en";
   const formatted = { accountUrl: accountUrl(lang) };
   for (const [key, value] of Object.entries(data)) {
     if (value instanceof Date) formatted[key] = date(value, l);
@@ -149,8 +159,8 @@ export async function queueEmail(sql, { to, userId = null, template, lang, data 
   }
   const { subject, body } = TEMPLATES[template][l](formatted);
   const rows = await sql`
-    INSERT INTO email_outbox (user_id, to_email, template, lang, subject, body, dedupe_key)
-    VALUES (${userId}, ${to}, ${template}, ${l}, ${subject}, ${body}, ${dedupeKey})
+    INSERT INTO email_outbox (user_id, to_email, template, lang, subject, body, dedupe_key, next_attempt_at)
+    VALUES (${userId}, ${to}, ${template}, ${l}, ${subject}, ${body}, ${dedupeKey}, ${clock.now()})
     ON CONFLICT (dedupe_key) DO NOTHING
     RETURNING id`;
   if (rows.length && !config.isProd && process.env.NODE_ENV !== "test") {

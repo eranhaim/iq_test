@@ -1,17 +1,5 @@
 import { config } from "./config.js";
-
-const COPY = {
-  en: {
-    subject: (code) => `${code} is your IQSona login code`,
-    body: "Your login code is:",
-    note: "It expires in 10 minutes. If you didn't request it, you can ignore this email.",
-  },
-  he: {
-    subject: (code) => `${code} הוא קוד הכניסה שלך ל-IQSona`,
-    body: "קוד הכניסה שלך:",
-    note: "הקוד בתוקף ל-10 דקות. אם לא ביקשת אותו, אפשר להתעלם מהמייל הזה.",
-  },
-};
+import { LOGIN_COPY as COPY } from "./email/billingTemplates.js";
 
 export async function sendLoginCode(email, code, lang) {
   const copy = COPY[lang] || COPY.en;
