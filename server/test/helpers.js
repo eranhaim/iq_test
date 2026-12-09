@@ -32,6 +32,8 @@ export async function setup() {
     PAYMENT_PROVIDER: "mock",
     MOCK_PROVIDER_SECRET: "test-mock-secret",
     UPAY_IPN_KEY: "test-ipn-key",
+    // The legacy quiz endpoint, which the older billing tests use to create attempts.
+    LEGACY_QUIZ: "1",
   });
   const { sql, migrate } = await import("../src/db.js");
   await sql.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");

@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { sql } from "./db.js";
 import { clientInfo, session, visitor } from "./middleware.js";
 import { admin } from "./routes/admin.js";
+import { assessment } from "./routes/assessment.js";
 import { auth } from "./routes/auth.js";
 import { billing } from "./routes/billing.js";
 import { checkout } from "./routes/checkout.js";
@@ -35,6 +36,7 @@ app.route("/checkout", checkout);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/premium", premium);
+app.route("/assessment", assessment);
 if (config.devTools) app.route("/dev", dev);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));

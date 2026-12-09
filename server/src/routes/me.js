@@ -6,6 +6,7 @@ import {
   publicSubscription,
 } from "../billing/subscriptions.js";
 import { clock } from "../clock.js";
+import { config } from "../config.js";
 import { sql } from "../db.js";
 import { requireUser } from "../middleware.js";
 import { scoreAnswers } from "../quiz/scoring.js";
@@ -27,9 +28,9 @@ me.get("/", async (c) => {
   const [sub] = await sql`SELECT * FROM subscriptions WHERE user_id = ${user.id}`;
   const isMember = hasPremiumAccess(sub, now);
   const [latest] = await sql`
-    SELECT iq, correct, total, created_at, unlocked_at IS NOT NULL AS purchased
+    SELECT id, kind, iq, correct, total, created_at, unlocked_at IS NOT NULL AS purchased
     FROM quiz_attempts
-    WHERE user_id = ${user.id} AND iq IS NOT NULL
+    WHERE user_id = ${user.id} AND (iq IS NOT NULL OR kind = 'reasoning')
       AND (unlocked_at IS NOT NULL OR ${isMember})
     ORDER BY created_at DESC LIMIT 1`;
   return c.json({
@@ -74,6 +75,8 @@ export const MAX_ATTEMPTS_PER_DAY = 10;
  * what members pay for, so it is returned only by GET /api/me to members.
  */
 me.post("/quiz-attempts", bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
+  // The 40-question quiz is retired; new attempts use /api/assessment.
+  if (!config.legacyQuiz) return c.json({ error: "legacy_assessment_retired" }, 410);
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== "object") return c.json({ error: "invalid_attempt" }, 400);
 

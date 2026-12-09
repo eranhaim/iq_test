@@ -41,6 +41,14 @@ export const config = {
   // outbox). Never available in production.
   devTools: !isProd && process.env.DEV_TOOLS === "1",
 
+  // Directory with the private assessment content (see src/assessment/content.js
+  // and docs/assessment.md). Required in production; without it the
+  // assessment answers 503 assessment_unavailable.
+  assessmentContentDir: process.env.ASSESSMENT_CONTENT_DIR || "",
+  // LEGACY_QUIZ=1 re-enables POST /api/me/quiz-attempts (the retired
+  // 40-question quiz). Off by default; kept only as a rollback path.
+  legacyQuiz: process.env.LEGACY_QUIZ === "1",
+
   // Legacy UPay notification logger (routes/upay.js). It stores notifications
   // as unverified and grants nothing.
   upayIpnKey: process.env.UPAY_IPN_KEY || "",
@@ -48,6 +56,9 @@ export const config = {
 
 if (isProd && !config.resendApiKey) {
   throw new Error("RESEND_API_KEY is required in production");
+}
+if (isProd && !config.assessmentContentDir) {
+  throw new Error("ASSESSMENT_CONTENT_DIR is required in production (private assessment content)");
 }
 if (isProd && config.paymentProvider.startsWith("mock")) {
   throw new Error("Mock payment providers are not allowed in production");
