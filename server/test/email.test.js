@@ -31,6 +31,7 @@ const SAMPLE = {
   periodEnd: new Date("2027-01-16T10:00:00Z"),
   retryOn: new Date("2026-12-17T10:00:00Z"),
   accessUntil: new Date("2027-01-16T10:00:00Z"),
+  endedOn: new Date("2027-01-16T10:00:00Z"),
 };
 
 describe("templates", () => {
@@ -131,3 +132,64 @@ describe("delivery", () => {
     assert.equal(transport.sent[0].idempotencyKey, `outbox-${r.id}`);
   });
 });
+
+describe("resend transport", () => {
+  const fakeFetch = (status, body) => {
+    const calls = [];
+    const fn = async (url, init) => {
+      calls.push({ url, init, body: JSON.parse(init.body) });
+      return { ok: status >= 200 && status < 300, status, json: async () => body };
+    };
+    fn.calls = calls;
+    return fn;
+  };
+  const queue = (key) => mailer.queueEmail(sql, { to: "r@example.test", template: "renewal_receipt", lang: "he", data: SAMPLE, dedupeKey: key });
+
+  test("sends with the API key, the idempotency key and escaped right-to-left HTML", async () => {
+    await queue("r1");
+    const fetchImpl = fakeFetch(200, { id: "re_1" });
+    const transport = delivery.resendTransport({ apiKey: "re_test", from: "IQSona <x@example.test>", fetchImpl });
+    assert.equal((await delivery.deliverDue(sql, transport)).accepted, 1);
+    const call = fetchImpl.calls[0];
+    assert.equal(call.url, "https://api.resend.com/emails");
+    assert.equal(call.init.headers.Authorization, "Bearer re_test");
+    const [row] = await sql`SELECT id, status, provider_message_id FROM email_outbox`;
+    assert.equal(call.init.headers["Idempotency-Key"], `outbox-${row.id}`);
+    assert.match(call.body.html, /dir="rtl"/);
+    assert.equal(row.status, "accepted");
+    assert.equal(row.provider_message_id, "re_1");
+  });
+
+  test("a permanent error stops at once; a rate limit is retried", async () => {
+    await queue("r2");
+    await delivery.deliverDue(sql, delivery.resendTransport({ apiKey: "k", from: "f", fetchImpl: fakeFetch(403, { name: "validation_error" }) }));
+    let [row] = await sql`SELECT status, attempts, last_error FROM email_outbox`;
+    assert.equal(row.status, "abandoned");
+    assert.equal(row.attempts, 1);
+    assert.doesNotMatch(row.last_error, /@/, "no address in the error");
+    await sql`DELETE FROM email_outbox`;
+    await queue("r3");
+    await delivery.deliverDue(sql, delivery.resendTransport({ apiKey: "k", from: "f", fetchImpl: fakeFetch(429, { name: "rate_limit_exceeded" }) }));
+    [row] = await sql`SELECT status FROM email_outbox`;
+    assert.equal(row.status, "failed");
+  });
+
+  test("HTML escapes everything from the text", () => {
+    assert.doesNotMatch(delivery.toHtml("<script>x</script>", "en"), /<script>/);
+  });
+});
+
+describe("expiration email", () => {
+  test("a cancelled membership reaching its end gets one expiration email", async () => {
+    const { runBilling } = await import("../src/billing/subscriptions.js");
+    const [user] = await sql`INSERT INTO users (email, lang) VALUES ('exp@example.test', 'it') RETURNING id`;
+    await sql`
+      INSERT INTO subscriptions (user_id, status, plan, provider, currency, current_period_end, cancel_at_period_end, started_at, updated_at)
+      VALUES (${user.id}, 'active', 'monthly', 'mock', 'ILS', ${new Date(clock.now().getTime() - 1000)}, true, now(), now())`;
+    await runBilling();
+    await runBilling();
+    const rows = await sql`SELECT template, lang FROM email_outbox WHERE to_email = 'exp@example.test'`;
+    assert.deepEqual(rows.map((r) => [r.template, r.lang]), [["subscription_expired", "it"]]);
+  });
+});
+

@@ -5,7 +5,8 @@ export async function sendLoginCode(email, code, lang) {
   const copy = COPY[lang] || COPY.en;
   const dir = lang === "he" ? "rtl" : "ltr";
 
-  if (!config.resendApiKey) {
+  // Outside production no email ever leaves the machine, even with a key set.
+  if (!config.isProd || !config.resendApiKey) {
     console.log(`[dev] login code for ${email}: ${code}`);
     return;
   }
@@ -29,6 +30,7 @@ export async function sendLoginCode(email, code, lang) {
     }),
   });
   if (!res.ok) {
-    throw new Error(`Resend failed: ${res.status} ${await res.text()}`);
+    // Status only: the response may echo the address.
+    throw new Error(`Resend failed: ${res.status}`);
   }
 }

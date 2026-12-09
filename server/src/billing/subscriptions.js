@@ -757,8 +757,20 @@ export async function runBilling(now = clock.now()) {
       ended_at = current_period_end, next_charge_at = NULL, updated_at = ${now}
     WHERE status IN ('trialing', 'active') AND current_period_end <= ${now}
       AND (cancel_at_period_end OR next_charge_at IS NULL)
-    RETURNING id`;
+    RETURNING id, user_id, current_period_end`;
   summary.ended = ended.length;
+  for (const s of ended) {
+    const user = await userOf(sql, s.user_id);
+    if (!user) continue;
+    await queueEmail(sql, {
+      to: user.email,
+      userId: s.user_id,
+      template: "subscription_expired",
+      lang: user.lang,
+      dedupeKey: `subscription_expired:${s.id}:${new Date(s.current_period_end).toISOString()}`,
+      data: { endedOn: s.current_period_end },
+    });
+  }
 
   // 3. Due merchant-initiated renewals.
   for (let i = 0; i < 10_000; i += 1) {

@@ -4,7 +4,7 @@ import { config } from "./config.js";
 import { migrate } from "./db.js";
 import { runBilling } from "./billing/subscriptions.js";
 import { sql } from "./db.js";
-import { deliverDue, mockTransport } from "./email/delivery.js";
+import { deliverDue, mockTransport, resendTransport } from "./email/delivery.js";
 
 await migrate();
 serve({ fetch: app.fetch, port: config.port }, ({ port }) =>
@@ -17,12 +17,12 @@ setInterval(() => {
   runBilling().catch((err) => console.error("billing job failed", err));
 }, config.billingIntervalMs);
 
-// Email delivery. Only the mock transport exists: outside production, queued
-// emails are marked accepted by it and never leave this machine. Production
-// stays unsent (status "queued") until a real transport is implemented.
-if (!config.isProd) {
-  const transport = mockTransport();
-  setInterval(() => {
-    deliverDue(sql, transport).catch((err) => console.error("email delivery failed", err));
-  }, 30_000);
-}
+// Email delivery from the outbox. Production uses Resend (config refuses to
+// start without RESEND_API_KEY); elsewhere a mock transport keeps messages in
+// memory and nothing leaves this machine.
+const transport = config.isProd
+  ? resendTransport({ apiKey: config.resendApiKey, from: config.emailFrom })
+  : mockTransport();
+setInterval(() => {
+  deliverDue(sql, transport).catch((err) => console.error("email delivery failed", err.message));
+}, 30_000);

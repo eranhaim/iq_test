@@ -4,6 +4,43 @@
  * Drafts pending native-speaker and legal review, like all billing texts.
  */
 export const EXTRA_TEMPLATES = {
+  subscription_expired: {
+    en: (d) => ({
+      subject: "Your IQSona premium access has ended",
+      body:
+        `Your premium access ended on ${d.endedOn}. You won't be charged.
+` +
+        `Your purchased report stays yours, and you can rejoin any time: ${d.accountUrl}`,
+    }),
+    he: (d) => ({
+      subject: "הגישה שלך לפרימיום של IQSona הסתיימה",
+      body:
+        `הגישה שלך לפרימיום הסתיימה ב-${d.endedOn}. לא תחויב.
+` +
+        `הדוח שרכשת נשאר שלך, ואפשר להצטרף שוב בכל עת: ${d.accountUrl}`,
+    }),
+    es: (d) => ({
+      subject: "Tu acceso premium a IQSona ha terminado",
+      body:
+        `Tu acceso premium terminó el ${d.endedOn}. No se te cobrará.
+` +
+        `Tu informe comprado sigue siendo tuyo y puedes volver cuando quieras: ${d.accountUrl}`,
+    }),
+    ru: (d) => ({
+      subject: "Ваш премиум-доступ IQSona закончился",
+      body:
+        `Ваш премиум-доступ закончился ${d.endedOn}. Списаний не будет.
+` +
+        `Купленный отчёт остаётся у вас, а вернуться можно в любой момент: ${d.accountUrl}`,
+    }),
+    it: (d) => ({
+      subject: "Il tuo accesso premium a IQSona è terminato",
+      body:
+        `Il tuo accesso premium è terminato il ${d.endedOn}. Non ti verrà addebitato nulla.
+` +
+        `Il report acquistato resta tuo e puoi tornare quando vuoi: ${d.accountUrl}`,
+    }),
+  },
   payment_confirmation: {
     es: (d) => ({
       subject: "Tu pago a IQSona está confirmado",

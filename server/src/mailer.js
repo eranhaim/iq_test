@@ -140,7 +140,7 @@ const TEMPLATES = {
   },
 };
 
-for (const [name, langs] of Object.entries(EXTRA_TEMPLATES)) Object.assign(TEMPLATES[name], langs);
+for (const [name, langs] of Object.entries(EXTRA_TEMPLATES)) TEMPLATES[name] = { ...TEMPLATES[name], ...langs };
 export const TEMPLATE_NAMES = Object.keys(TEMPLATES);
 export const renderTemplate = (template, lang, data) => TEMPLATES[template][lang](data);
 

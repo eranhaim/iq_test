@@ -405,7 +405,7 @@ describe("subscription lifecycle", () => {
     assert.equal(me.latestResult.iq, 150, "purchased result stays after cancellation");
     assert.equal(mock.mockControls.chargeCount(), 0);
     const mails = (await emailsTo(p.email)).map((e) => e.template);
-    assert.deepEqual(mails, ["payment_confirmation", "cancellation_confirmation"], "no reminder after cancelling");
+    assert.deepEqual(mails, ["payment_confirmation", "cancellation_confirmation", "subscription_expired"], "no reminder after cancelling; an expiry notice at the end");
 
     advance(90 * DAY);
     await runBilling();
