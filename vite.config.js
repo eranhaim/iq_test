@@ -6,6 +6,6 @@ export default defineConfig({
   server: {
     port: 8000,
     // Local API (server/). In production the Cloudflare Worker does this.
-    proxy: { "/api": "http://localhost:3000" },
+    proxy: { "/api": `http://localhost:${process.env.API_PORT || 3000}` },
   },
 });

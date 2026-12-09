@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "start": "node server.js",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "check:i18n": "node scripts/check-i18n.mjs --strict"
+    "check:i18n": "node scripts/check-i18n.mjs --strict",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.3.1",

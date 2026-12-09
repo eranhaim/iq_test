@@ -7,3 +7,6 @@ dist/
 .local-pg/
 server/.local-pg/
 server/.test-pg/
+server/.e2e-pg/
+test-results/
+playwright-report/
