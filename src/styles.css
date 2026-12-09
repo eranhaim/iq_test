@@ -268,6 +268,36 @@ img {
   margin-top: 16px;
 }
 
+.hero-areas {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.hero-areas li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+.hero-area-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+
+.hero-area-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #14595b;
+}
+
 .result-meta {
   display: flex;
   flex-direction: column;
@@ -1421,6 +1451,9 @@ img {
   padding: 0.8rem 1.1rem;
   cursor: pointer;
   color: var(--primary);
+  /* A select is as wide as its longest option ("Browser language (current)"). */
+  max-width: 10.5rem;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 980px) {
@@ -2324,4 +2357,268 @@ img {
   .press-track {
     animation: none;
   }
+}
+
+/* ---------- Login & account ---------- */
+
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding: 64px 0 96px;
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 36px 32px;
+  box-shadow: var(--shadow);
+}
+
+.auth-card h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.auth-sub {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.auth-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.auth-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--primary);
+  font-size: 1rem;
+}
+
+.auth-input:focus {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.auth-code {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.auth-error {
+  margin: 10px 0 0;
+  color: #b42318;
+  font-size: 0.92rem;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.auth-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.auth-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--teal-deep);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+.account-list {
+  margin: 20px 0 0;
+  display: grid;
+  gap: 14px;
+}
+
+.account-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-list dt {
+  color: var(--muted);
+}
+
+.account-list dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+@media (max-width: 520px) {
+  .auth-page {
+    padding: 32px 0 64px;
+  }
+
+  .auth-card {
+    padding: 28px 20px;
+  }
+}
+
+.account-notice {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  background: #e8f1fd;
+  border-radius: 12px;
+  color: #334155;
+  font-size: 0.92rem;
+}
+
+.account-score {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.account-score span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.account-score strong {
+  font-size: 2.2rem;
+  line-height: 1;
+  color: #1677e5;
+}
+
+.account-score small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+.account-card {
+  max-width: 560px;
+}
+
+.account-cancel-btn {
+  margin-top: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #b42318;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-confirm {
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #f1b5ae;
+  border-radius: 14px;
+}
+
+.account-confirm h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.account-confirm p {
+  margin: 0 0 14px;
+}
+
+.account-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-section {
+  margin-top: 24px;
+}
+
+.account-section h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.account-payments {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.account-payments th,
+.account-payments td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.account-payments th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Narrow phones: smaller cells so the four columns fit in 320 px. */
+@media (max-width: 380px) {
+  .account-payments {
+    font-size: 0.8rem;
+  }
+  .account-payments th,
+  .account-payments td {
+    padding: 6px 3px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

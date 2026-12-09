@@ -1,35 +1,34 @@
-import { useI18n } from "../../i18n/I18nProvider";
+import { fill, useI18n } from "../../i18n/I18nProvider";
 import LocaleLink from "../../components/LocaleLink";
+import { formatMoney, usePlan } from "../../billing/plan";
 
+/** The one plan, with prices from the server. */
 export default function Pricing() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { plan } = usePlan();
+  if (!plan) return null;
+
+  const values = {
+    today: formatMoney(plan.initialMinor, plan.currency, lang),
+    monthly: formatMoney(plan.renewalMinor, plan.currency, lang),
+    days: plan.introDays,
+  };
 
   return (
     <section id="pricing" className="pricing-section container">
       <div className="pricing-copy">
-        <h2>{t("pricing.title", "Everything you need in one plan.")}</h2>
+        <h2>{t("pricing.title2", "One simple plan.")}</h2>
         <p>
-          {t(
-            "pricing.subtitle",
-            "Start with a 7-day trial and get full access. Cancel anytime.",
+          {fill(
+            t("pricing.subtitle_r", "Take the assessment for free. Unlock your report for {today}, with {days} days of premium included."),
+            values,
           )}
         </p>
         <ul className="check-list compact">
-          <li>
-            {t("pricing.item1", "Detailed IQ score and results breakdown")}
-          </li>
-          <li>{t("pricing.item2", "Complete cognitive profile")}</li>
-          <li>
-            {t(
-              "pricing.item3",
-              "Additional assessments for deeper personal insights",
-            )}
-          </li>
-          <li>{t("pricing.item4", "17 courses with 35+ hours of lessons")}</li>
-          <li>
-            {t("pricing.item5", "Brain training games with 150+ exercises")}
-          </li>
-          <li>{t("pricing.item6", "Shareable certificate")}</li>
+          <li>{t("pricing.item_report_r", "Your full reasoning report, yours to keep")}</li>
+          <li>{fill(t("post.checkout.inc_premium", "{days} days of premium membership"), values)}</li>
+          <li>{t("pricing.item_training", "Premium includes seven training games, a daily workout and your progress history")}</li>
+          <li>{t("pricing.item_cancel", "Cancel anytime on your account page")}</li>
         </ul>
       </div>
       <div className="pricing-card">
@@ -37,22 +36,25 @@ export default function Pricing() {
         <div className="price-row">
           <div>
             <span>{t("pricing.today", "Today")}</span>
-            <strong>$1.00</strong>
-            <small>{t("pricing.trial", "7-day trial")}</small>
+            <strong>{values.today}</strong>
+            <small>{fill(t("pricing.intro_r", "report + {days} days"), values)}</small>
           </div>
           <div>
             <span>{t("pricing.then", "Then")}</span>
-            <strong>$29.99</strong>
-            <small>{t("pricing.period", "every 28 days")}</small>
+            <strong>{values.monthly}</strong>
+            <small>{t("pricing.period", "every month")}</small>
           </div>
         </div>
         <LocaleLink to="/quiz" className="btn btn-primary full">
-          {t("pricing.cta", "Start My IQ Test")}
+          {t("hero.cta_r", "Start the assessment")}
         </LocaleLink>
         <p>
-          {t(
-            "pricing.note",
-            "Your $1.00 trial lasts 7 days. Unless you cancel before it ends, your subscription renews automatically at $29.99 every 28 days.",
+          {fill(
+            t(
+              "pricing.note_r",
+              "You pay {today} when you unlock your report. Unless you cancel within {days} days, membership renews at {monthly} and then every month until you cancel.",
+            ),
+            values,
           )}
         </p>
       </div>

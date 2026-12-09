@@ -1,56 +1,82 @@
 import { useState } from "react";
-import { useI18n } from "../../i18n/I18nProvider";
+import { fill, useI18n } from "../../i18n/I18nProvider";
+import { formatMoney, usePlan } from "../../billing/plan";
 
 const FAQ_COLUMNS = [
   [
     {
       key: 1,
-      q: "What does my subscription include?",
-      a: "Your subscription includes a personalized IQ report and certificate, full access to all tests, brain training games, educational courses and progress tracking. Your results sync across all devices when you log in.",
+      qKey: "faq.q1b",
+      aKey: "faq.a1_r",
+      q: "What do I pay for?",
+      a: "Taking the assessment is free. For {today} you unlock your full report, which stays yours, and get {days} days of premium membership. After that, membership costs {monthly} a month until you cancel.",
     },
     {
       key: 2,
+      qKey: "faq.q2b",
+      aKey: "faq.a2_r",
       q: "How do I cancel my subscription?",
-      a: "Cancel anytime from your profile or at youriq.com/cancellation. Enter your email, verify the six digit code and confirm. You will keep access until the end of your current paid period.",
+      a: "Log in with your email (we send you a code), open My account and choose Cancel membership. You won't be charged again. Premium stays on until the end of the period you paid for, and your report stays yours.",
     },
     {
       key: 3,
+      qKey: "faq.q3b",
+      aKey: "faq.a3b",
       q: "Are my results private?",
-      a: "Yes. Your results are visible only to you unless you choose to share them. Rankings are anonymous, and you can delete your account and personal data at any time.",
+      a: "Yes. Your result is visible only to you, in your account.",
     },
     {
       key: 4,
-      q: "What is a good IQ score?",
-      a: "The average IQ score is 100, and most people score between 85 and 115. A score above 100 is above average, while 130 or higher is within approximately the top 2%.",
+      qKey: "faq.q4_r",
+      aKey: "faq.a4_r",
+      q: "Is this an IQ test?",
+      a: "No. It is a reasoning assessment in pilot form, pending psychometric validation. It has no population norms, so it gives no IQ score, percentile or ranking, and it is not a diagnosis.",
     },
   ],
   [
     {
       key: 5,
-      q: "Can you increase your IQ score?",
-      a: "Your score can improve with education, regular mental practice, quality sleep and good health. Training can also strengthen skills such as memory, focus and pattern recognition.",
+      qKey: "faq.q5_r",
+      aKey: "faq.a5_r",
+      q: "Will the training games raise my result?",
+      a: "The games are for practising specific tasks. Your score in a game can go up as you practise it, but that doesn't show a change in general ability, and we don't claim it will change your assessment result.",
     },
     {
       key: 6,
+      qKey: "faq.q6b",
+      aKey: "faq.a6_r",
       q: "Where do I find my results?",
-      a: "Your IQ score and certificate are available in your profile. Once unlocked, you can download your report as a PDF.",
+      a: "Once unlocked, your report is linked from your account page. Log in with the email you paid with.",
     },
     {
       key: 7,
-      q: "Does IQ change with age?",
-      a: "IQ is generally stable, but it can change over time. Processing speed may decline with age, while vocabulary and accumulated knowledge can continue to grow.",
+      qKey: "faq.q7_r",
+      aKey: "faq.a7_r",
+      q: "What if I lose my connection or close the page?",
+      a: "Your answers are saved as you go. Open the assessment again in the same browser to continue where you left off. A memory question that was interrupted while its board was showing doesn't count, and it isn't held against you.",
     },
     {
       key: 8,
-      q: "Do you inherit your IQ from your parents?",
-      a: "Genetics play a role, but IQ is not determined by genes alone. Education, health, environment and life experiences also influence cognitive development.",
+      qKey: "faq.q8_r",
+      aKey: "faq.a8_r",
+      q: "Which languages can I take it in?",
+      a: "Hebrew, English, Spanish, Russian and Italian. The language is fixed once you start, so every question in an attempt is in the same language.",
     },
   ],
 ];
 
 export default function Faq() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { plan } = usePlan();
   const [openKey, setOpenKey] = useState(1);
+  // Prices in answers come from the server's plan.
+  const values = plan
+    ? {
+        today: formatMoney(plan.initialMinor, plan.currency, lang),
+        monthly: formatMoney(plan.renewalMinor, plan.currency, lang),
+        days: plan.introDays,
+      }
+    : { today: "…", monthly: "…", days: "…" };
 
   return (
     <section className="faq container" id="faq">
@@ -70,10 +96,10 @@ export default function Faq() {
                     aria-expanded={isOpen}
                     onClick={() => setOpenKey(isOpen ? null : item.key)}
                   >
-                    {t("faq.q" + item.key, item.q)}
+                    {t(item.qKey || "faq.q" + item.key, item.q)}
                   </button>
                   <div className="faq-answer">
-                    {t("faq.a" + item.key, item.a)}
+                    {fill(t(item.aKey || "faq.a" + item.key, item.a), values)}
                   </div>
                 </div>
               );

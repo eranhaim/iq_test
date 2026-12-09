@@ -6,56 +6,41 @@ export default function HowItWorks() {
   return (
     <section id="how-it-works" className="content-section container">
       <div className="section-header centered">
-        <h2>
-          {t("how.title", "Discover your IQ score in three simple steps.")}
-        </h2>
-        <p>
-          {t(
-            "how.subtitle",
-            "Complete the test, get your results, and understand your strengths.",
-          )}
-        </p>
+        <h2>{t("how.title_r", "Three simple steps.")}</h2>
+        <p>{t("how.subtitle_r", "Take the assessment, unlock your report and keep it in your account.")}</p>
       </div>
       <div className="steps-grid">
         <article className="step-card">
           <div className="step-illustration step-q">?</div>
           <div className="step-num">01</div>
-          <h3>{t("step1.title", "Complete the test")}</h3>
+          <h3>{t("step1.title_r", "Take the assessment")}</h3>
           <p>
             {t(
-              "step1.text",
-              "Answer 40 progressively challenging questions inspired by Raven’s Progressive Matrices in 20 minutes or less.",
-            )}
-          </p>
-        </article>
-        <article className="step-card">
-          <div className="mini-score-card">
-            <div className="mini-score-top">
-              <span className="mini-number">120</span>
-              <span className="mini-label">{t("score.label", "IQ score")}</span>
-            </div>
-          </div>
-          <div className="step-num">02</div>
-          <h3>{t("step2.title", "Get your IQ score")}</h3>
-          <p>
-            {t(
-              "step2.text",
-              "See your estimated IQ score, percentile rank, and a detailed breakdown of your answers.",
+              "step1.text_r",
+              "Answer 60 questions in six areas, with a short practice first. Your progress is saved if you need to pause.",
             )}
           </p>
         </article>
         <article className="step-card">
           <div className="profile-pills">
-            <span>{t("profile.label", "Cognitive profile")}</span>
+            <span>{t("step2.pill_r", "6 areas")}</span>
           </div>
-          <div className="step-num">03</div>
-          <h3>{t("step3.title", "Understand your strengths")}</h3>
+          <div className="step-num">02</div>
+          <h3>{t("step2.title_r", "Get your report")}</h3>
           <p>
             {t(
-              "step3.text",
-              "Explore your cognitive profile, download your certificate, and improve with over 150 training exercises.",
+              "step2.text_r",
+              "The server scores your answers. Your report shows how many you answered correctly, overall and in each area.",
             )}
           </p>
+        </article>
+        <article className="step-card">
+          <div className="profile-pills">
+            <span>{t("profile.label2", "Your account")}</span>
+          </div>
+          <div className="step-num">03</div>
+          <h3>{t("step3.title2", "Keep your result")}</h3>
+          <p>{t("step3.text_r", "Your report stays in your account, and you can take the assessment again whenever you like.")}</p>
         </article>
       </div>
     </section>
