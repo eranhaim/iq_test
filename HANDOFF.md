@@ -37,7 +37,10 @@ Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russ
 | Site at `https://iqsona.com` | **Live, but an old build.** The deployed bundle has no `/api` calls, so login, the post-quiz funnel, checkout, account and admin are **not live**. `/api/*` on iqsona.com is not routed to the API (a `POST /api/events` returns 405). |
 | `https://www.iqsona.com` | Did not respond during the check. Probably no DNS record or route. |
 | GitHub | Commits `f7ba74c` (API, accounts, admin, funnel) and `619683b` (port 8094) were only on a local machine until 2026-12-08. They reach GitHub together with this document. |
-| Premium training | Sprint 3 (branch `feature/iqsona-premium`, not deployed): seven games scored on the server, daily workouts, progress, Learn. English and Hebrew complete; Spanish, Russian and Italian show the premium area in English. See [`docs/premium.md`](docs/premium.md). |
+| Premium training | Branch `feature/iqsona-premium`, not deployed: seven games scored on the server, daily workouts, progress, Learn, in all five languages (es/ru/it pending native review). See [`docs/premium.md`](docs/premium.md). |
+| Reasoning assessment | Branch `feature/iqsona-premium`, not deployed: 60 questions in six areas replace the legacy IQ quiz for new attempts; content is private (`ASSESSMENT_CONTENT_DIR`), scored on the server, report behind the paywall, no IQ number. See [`docs/assessment.md`](docs/assessment.md). |
+| Languages | All five languages complete for the site and emails; language chosen from account, saved choice, browser, then English. Review list: [`docs/translation-review.md`](docs/translation-review.md). |
+| Launch | See [`docs/launch-checklist.md`](docs/launch-checklist.md). |
 | Payments | Sprint 2 (branch `feature/iqsona-premium`, not deployed): full billing on the server (checkout, verified notifications, 7-day intro, monthly renewals, retries, cancellation, emails queued in `email_outbox`) with a **mock provider only**. No real provider is chosen. Production refuses `PAYMENT_PROVIDER=mock`, so checkout there answers 503 until one is integrated. The old UPay notification endpoint still stores notifications as `unverified`. |
 | Email login | The API runs with `NODE_ENV=production`, which refuses to start without `RESEND_API_KEY`, so a key is set. Not checked: that the key works and that the `iqsona.com` sending domain is verified in Resend. |
 | Not checked from here | Which keys the production `server/.env` on the VPS has (`PAYMENT_PROVIDER`, `UPAY_IPN_KEY`, `PROXY_SECRET`, `ADMIN_EMAILS`), and whether the Cloudflare Worker has the `PROXY_SECRET` secret. |
@@ -233,7 +236,8 @@ The server also runs several other, unrelated live projects. A mistake there tak
 
 - URL prefix picks the language: `/`, `/he/…`, `/es/…`, `/ru/…`, `/it/…`. Hebrew switches the page to RTL.
 - `t(key, englishFallback)`: missing keys show the English text, so a new string works before it is translated.
-- Login emails exist in English and Hebrew only. The UPay page language is `HE` or `EN` only.
+- Login and billing emails exist in all five languages. The UPay page language is `HE` or `EN` only.
+- Language preference: `users.preferred_lang` (account) beats `localStorage` `iqsona.lang`, then `Accept-Language`; only an unprefixed first visit is redirected. Run `npm run check:i18n -- --strict`.
 
 ### Database
 
@@ -244,14 +248,14 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 ## 9. Known issues and gaps
 
 - **No real payment provider.** Billing works end to end with the mock only. Choosing and integrating one (Allpay is one option to evaluate) is the next payment step; see `docs/billing.md` for what it must support.
-- **Emails are queued, not sent** (`email_outbox`). A sender (e.g. Resend) must deliver them before launch.
+- **Emails have no real transport.** `email_outbox` tracks queued/sending/accepted/failed/abandoned and `server/src/email/delivery.js` retries with backoff, but only a mock transport exists (runs outside production). Production emails stay `queued` until a real transport is added.
 - **Premium training: open decisions** (from the spec): calibrate the five levels with pilot data, decide the puzzle pool size, confirm what stays accessible after premium ends (today: history readable, play locked), and match the palette and fonts to real brand assets. Spanish, Russian and Italian premium translations are missing. See [`docs/premium.md`](docs/premium.md).
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
 - **"Memorize this number"** step (`number1`, digits 4-7-2-6) is shown, but nothing asks for it later. (The second word, "Elephant", is asked in the calculating screen.)
-- **Launch blocker: the old answer key is public** (git history and old bundles), so scores can be faked. Reordering options does not fix it; only a replacement question bank does. See `docs/scoring.md`.
+- **The old answer key is public** (git history and old bundles). New attempts use the private reasoning assessment instead; the legacy endpoint answers 410. Old IQ attempts stay stored and are shown as from the earlier version.
 - **The "calculating" screen** is a timed animation, not real work; the owner should decide whether to keep it.
 - **`www.iqsona.com`** did not respond.
-- No lint or CI yet (server tests exist: `cd server && npm test`).
+- No lint or CI yet. Tests: `cd server && npm test` (189), `npm run test:e2e` (7 Playwright tests on a throwaway backend).
 
 ---
 
