@@ -2598,6 +2598,18 @@ img {
   font-weight: 600;
 }
 
+/* Narrow phones: smaller cells so the four columns fit in 320 px. */
+@media (max-width: 380px) {
+  .account-payments {
+    font-size: 0.8rem;
+  }
+  .account-payments th,
+  .account-payments td {
+    padding: 6px 3px;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Text for screen readers only. */
 .sr-only {
   position: absolute;

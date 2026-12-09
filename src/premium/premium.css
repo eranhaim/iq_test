@@ -1088,3 +1088,15 @@ ol.tr-order-line {
   font-size: 1.4rem;
   margin-top: 0;
 }
+
+/* Very narrow phones (320 px): keep the top bar inside the screen. */
+@media (max-width: 360px) {
+  .tr-top {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .tr-top-actions .language-button {
+    max-width: 7.5rem;
+    padding-inline: 0.7rem;
+  }
+}

@@ -4,7 +4,7 @@
  * Mock provider only; screenshots go to test-results/journey/ for review.
  */
 import { expect, test } from "@playwright/test";
-import { answerStep, expectNoOverflow, signIn, watchErrors } from "./helpers.js";
+import { VIEWPORTS, answerStep, expectNoOverflow, signIn, watchErrors } from "./helpers.js";
 
 const shot = (page, name) => page.screenshot({ path: `test-results/journey/${name}.png`, fullPage: true });
 
@@ -56,6 +56,18 @@ test("landing page to paid report, premium and cancellation", async ({ page }) =
   await expect(page.locator("main")).toBeVisible();
   await expectNoOverflow(page, "training");
   await shot(page, "08-training");
+  for (const width of VIEWPORTS) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const prefix of ["", "/he"]) {
+      for (const path of ["/train", "/train/games", "/train/progress", "/train/learn", "/account"]) {
+        await page.goto(`${prefix}${path}`);
+        await expect(page.locator("main")).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("dir", prefix ? "rtl" : "ltr");
+        await expectNoOverflow(page, `${prefix}${path} @${width}`);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/account");
   await page.getByRole("button", { name: "Cancel membership" }).click();
