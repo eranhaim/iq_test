@@ -5,6 +5,11 @@ The 60-question, six-area reasoning assessment that replaced the legacy
 It is described to users as a **reasoning assessment pending psychometric
 validation**: no IQ, percentile, ranking, mental age or diagnosis.
 
+> **Needs the owner's approval before launch.** The product was sold as an IQ
+> test. Moving to a reasoning assessment with no IQ score changes what
+> customers buy, the marketing and the legal texts. Eran must approve it.
+> Historical IQ results are kept as they were and are never recalculated.
+
 ## Confidential content
 
 Questions, answer keys, solutions and stimuli are **not in this repository**

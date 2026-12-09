@@ -1,6 +1,6 @@
-# IQSona / yourIQ – Project handoff
+# IQSona – Project handoff
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-09. For deployment and launch steps see [`docs/DELIVERY.md`](docs/DELIVERY.md)._
 
 This document is for the next developer (or coding agent) who picks up this
 project. Read sections 1–3 first: they say what exists, what is live and what
@@ -20,10 +20,9 @@ An online IQ test sold as a paid funnel:
 6. **Admin panel** (`/admin`): revenue, funnel, users, payments, manual membership grants.
 7. **Premium training** (`/train`): seven training games with five levels each, a daily three-game workout, progress per game and five strategy articles. Members only. See [`docs/premium.md`](docs/premium.md).
 
-Two names are in use:
-
-- **yourIQ**: the brand shown to visitors (logo text, page titles, quiz).
-- **IQSona**: the domain (`iqsona.com`), the API, the Cloudflare project and the Docker stack.
+The brand is **IQSona** everywhere (site, page titles, emails, domain, API).
+The old name "yourIQ" survives only in one browser storage key and in the
+logo mark (a "Y"), which awaits the owner's decision.
 
 Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russian, Italian.
 
@@ -41,8 +40,8 @@ Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russ
 | Reasoning assessment | Branch `feature/iqsona-premium`, not deployed: 60 questions in six areas replace the legacy IQ quiz for new attempts; content is private (`ASSESSMENT_CONTENT_DIR`), scored on the server, report behind the paywall, no IQ number. See [`docs/assessment.md`](docs/assessment.md). |
 | Languages | All five languages complete for the site and emails; language chosen from account, saved choice, browser, then English. Review list: [`docs/translation-review.md`](docs/translation-review.md). |
 | Launch | See [`docs/launch-checklist.md`](docs/launch-checklist.md). |
-| Payments | Sprint 2 (branch `feature/iqsona-premium`, not deployed): full billing on the server (checkout, verified notifications, 7-day intro, monthly renewals, retries, cancellation, emails queued in `email_outbox`) with a **mock provider only**. No real provider is chosen. Production refuses `PAYMENT_PROVIDER=mock`, so checkout there answers 503 until one is integrated. The old UPay notification endpoint still stores notifications as `unverified`. |
-| Email login | The API runs with `NODE_ENV=production`, which refuses to start without `RESEND_API_KEY`, so a key is set. Not checked: that the key works and that the `iqsona.com` sending domain is verified in Resend. |
+| Payments | Branch `feature/iqsona-premium`, not deployed: full billing on the server with the mock provider and a **PayPlus adapter** (hosted page, every payment re-fetched and checked on the server, token charges for renewals). Never run against PayPlus; checkout stays 503 until `PAYPLUS_TOKEN_RENEWALS_CONFIRMED=1`. Tranzila was removed. See [`docs/payments-payplus.md`](docs/payments-payplus.md). |
+| Email | Branch `feature/iqsona-premium`: billing and login emails in five languages, sent through **Resend** in production (idempotency keys, retries, permanent errors stop). Never sent a real email. Production still needs a verified domain and key (see `docs/DELIVERY.md` section 6). |
 | Not checked from here | Which keys the production `server/.env` on the VPS has (`PAYMENT_PROVIDER`, `UPAY_IPN_KEY`, `PROXY_SECRET`, `ADMIN_EMAILS`), and whether the Cloudflare Worker has the `PROXY_SECRET` secret. |
 
 ---
@@ -240,20 +239,20 @@ The server also runs several other, unrelated live projects. A mistake there tak
 
 ### Database
 
-Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `sessions`, `events`, `quiz_attempts`, `subscriptions` (one row per user), `payments` (initial and renewal payments, plus old unverified UPay notifications), `checkouts`, `email_outbox` (queued emails; nothing sends them yet), and for premium training `game_levels`, `workouts`, `workout_items`, `game_rounds`. Add a change as a new numbered file (`003_….sql`); never edit an applied one.
+Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `sessions`, `events`, `quiz_attempts`, `subscriptions` (one row per user), `payments` (initial and renewal payments, plus old unverified UPay notifications), `checkouts`, `email_outbox` (queued emails, delivered by Resend in production), and for premium training `game_levels`, `workouts`, `workout_items`, `game_rounds`. Add a change as a new numbered file (`003_….sql`); never edit an applied one.
 
 ---
 
 ## 9. Known issues and gaps
 
-- **Emails have no real transport.** `email_outbox` tracks queued/sending/accepted/failed/abandoned and `server/src/email/delivery.js` retries with backoff, but only a mock transport exists (runs outside production). Production emails stay `queued` until a real transport is added.
+- **Email delivery is not tracked past Resend's acceptance** (no delivery webhooks); `accepted` means accepted by Resend.
 - **Premium training: open decisions** (from the spec): calibrate the five levels with pilot data, decide the puzzle pool size, confirm what stays accessible after premium ends (today: history readable, play locked), and match the palette and fonts to real brand assets. Spanish, Russian and Italian premium translations are missing. See [`docs/premium.md`](docs/premium.md).
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
 - **"Memorize this number"** step (`number1`, digits 4-7-2-6) is shown, but nothing asks for it later. (The second word, "Elephant", is asked in the calculating screen.)
 - **The old answer key is public** (git history and old bundles). New attempts use the private reasoning assessment instead; the legacy endpoint answers 410. Old IQ attempts stay stored and are shown as from the earlier version.
 - **The "calculating" screen** is a timed animation, not real work; the owner should decide whether to keep it.
 - **`www.iqsona.com`** did not respond.
-- No lint or CI yet. Tests: `cd server && npm test` (201), `npm run test:e2e` (7 Playwright tests on a throwaway backend).
+- No lint or CI yet. Tests: `cd server && npm test` (214), `npm run test:e2e` (8 Playwright tests on a throwaway backend, Chromium only).
 
 ---
 

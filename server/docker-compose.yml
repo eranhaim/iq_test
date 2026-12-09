@@ -11,8 +11,13 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://iqsona:${POSTGRES_PASSWORD}@db:5432/iqsona
+      ASSESSMENT_CONTENT_DIR: /content
     ports:
       - "127.0.0.1:8094:3000"
+    volumes:
+      # Private assessment content, outside the repository, read-only.
+      # Compose stops with this message if the host folder is not set.
+      - ${ASSESSMENT_CONTENT_HOST_DIR:?set ASSESSMENT_CONTENT_HOST_DIR to the private content folder on the server}:/content:ro
     depends_on:
       db:
         condition: service_healthy
