@@ -85,7 +85,7 @@ checkout.post("/", async (c) => {
     ref: row.ref,
     amountMinor: PLAN.initialMinor,
     currency: PLAN.currency,
-    description: `IQSona: IQ result + ${PLAN.introDays} days of premium (${row.ref})`,
+    description: `IQSona: assessment report + ${PLAN.introDays} days of premium (${row.ref})`,
     customerEmail: email,
     lang,
     returnUrl: `${config.siteUrl}${prefix}/checkout/return?ref=${row.ref}`,

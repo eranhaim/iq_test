@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, track } from "../../api";
+import { useCallback, useEffect, useState } from "react";
+import { track } from "../../api";
 import { useI18n } from "../../i18n/I18nProvider";
 import LocaleLink from "../LocaleLink";
-import Calculating from "./Calculating";
 import EmailCapture from "./EmailCapture";
 import Checkout from "./Checkout";
 import "./results.css";
@@ -11,22 +10,16 @@ const STORAGE_KEY = "yourIQ.postQuiz";
 const RESUME_WINDOW_MS = 60 * 60 * 1000;
 
 /**
- * Only these fields are ever kept in the browser. No score: the server scores
- * the quiz and returns the result only to members. The answers are dropped
- * once the server has saved the attempt.
+ * Only these fields are ever kept in the browser: no answers and no score.
+ * The server scored the attempt and created it before this screen opens.
  */
-function storable({ stage, answers, seconds, attemptId, email }) {
-  return attemptId
-    ? { stage, attemptId, email }
-    : { stage, answers, seconds, email };
-}
+const storable = ({ stage, attemptId, email }) => ({ stage: stage === "offer" ? "offer" : "email", attemptId, email });
 
-/** The post-quiz state saved for this tab, if it's recent enough to resume. */
+/** The post-assessment state saved for this tab, if it's recent enough to resume. */
 export function loadPostQuiz() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-    if (!saved || !(Date.now() - saved.savedAt < RESUME_WINDOW_MS)) return null;
-    if (!saved.attemptId && !saved.answers) return null;
+    if (!saved?.attemptId || !(Date.now() - saved.savedAt < RESUME_WINDOW_MS)) return null;
     return storable(saved);
   } catch {
     return null;
@@ -35,29 +28,16 @@ export function loadPostQuiz() {
 
 function persist(state) {
   try {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...storable(state), savedAt: Date.now() }),
-    );
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...storable(state), savedAt: Date.now() }));
   } catch {
     // Private mode etc.: the flow still works, it just won't survive a refresh.
   }
 }
 
-/**
- * After the last question: "calculating" -> email -> checkout ("offer").
- * `initial` holds the answers ({ answers, seconds }) or, when resumed, the
- * stage, attemptId and email.
- */
+/** After the last question: email -> checkout ("offer"), for a finished attempt. */
 export default function PostQuiz({ initial }) {
-  const { lang } = useI18n();
-  const [state, setState] = useState(() => {
-    const next = { stage: "calculating", ...initial };
-    // "proof" was a social-proof screen that no longer exists.
-    if (next.stage === "proof") next.stage = "calculating";
-    return next;
-  });
-  const attemptPromise = useRef(null);
+  const { t } = useI18n();
+  const [state, setState] = useState(() => storable(initial));
 
   const update = useCallback((patch) => {
     setState((prev) => {
@@ -67,33 +47,10 @@ export default function PostQuiz({ initial }) {
     });
   }, []);
 
-  // Save the attempt once; later steps wait on this promise for its id.
-  const saveAttempt = useCallback(() => {
-    if (!attemptPromise.current) {
-      attemptPromise.current = state.attemptId
-        ? Promise.resolve(state.attemptId)
-        : api("/me/quiz-attempts", {
-            method: "POST",
-            body: {
-              answers: state.answers,
-              durationSeconds: state.seconds,
-              lang,
-            },
-          }).then((res) => {
-            update({ attemptId: res.id });
-            return res.id;
-          });
-      // If saving failed, the next caller retries.
-      attemptPromise.current.catch(() => {
-        attemptPromise.current = null;
-      });
-    }
-    return attemptPromise.current;
-  }, [state, lang, update]);
+  const getAttemptId = useCallback(() => Promise.resolve(state.attemptId), [state.attemptId]);
 
   useEffect(() => {
     persist(state);
-    saveAttempt().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -102,26 +59,18 @@ export default function PostQuiz({ initial }) {
     window.scrollTo(0, 0);
   }, [state.stage]);
 
-  let screen;
-  if (state.stage === "calculating") {
-    screen = <Calculating onDone={() => update({ stage: "email" })} />;
-  } else if (state.stage === "email") {
-    screen = (
-      <EmailCapture
-        initialEmail={state.email}
-        getAttemptId={saveAttempt}
-        onDone={(email) => update({ stage: "offer", email })}
-      />
+  const screen =
+    state.stage === "email" ? (
+      <EmailCapture initialEmail={state.email} getAttemptId={getAttemptId} onDone={(email) => update({ stage: "offer", email })} />
+    ) : (
+      <Checkout getAttemptId={getAttemptId} />
     );
-  } else {
-    screen = <Checkout getAttemptId={saveAttempt} />;
-  }
 
   return (
     <div className="pq">
       <header className="pq-header">
         <div className="pq-wrap">
-          <LocaleLink to="/" className="brand" aria-label="Home">
+          <LocaleLink to="/" className="brand" aria-label={t("nav.home", "Home")}>
             <img className="brand-logo" src="/assets/logo.svg" alt="" width="28" height="28" />
             <span className="brand-text">yourIQ</span>
           </LocaleLink>

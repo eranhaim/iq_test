@@ -62,8 +62,8 @@ export default function CheckoutReturn() {
         <h1>{t("return.paid_title", "Payment confirmed")}</h1>
         <p className="auth-sub">
           {until
-            ? fill(t("return.paid_until", "Your IQ score is unlocked and premium is on until {date}."), { date: until })
-            : t("return.paid", "Your IQ score is unlocked.")}{" "}
+            ? fill(t("return.paid_until_r", "Your report is unlocked and premium is on until {date}."), { date: until })
+            : t("return.paid_r", "Your report is unlocked.")}{" "}
           {fill(t("return.paid_email", "A confirmation was sent to {email}."), { email: status.email })}
         </p>
         {status.signedInAsBuyer ? (

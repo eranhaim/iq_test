@@ -71,7 +71,7 @@ export default function Checkout({ getAttemptId }) {
       <div className="pq-wrap pq-checkout-wrap">
         <h1 className="pq-offer-title">{t("post.checkout.title", "Your result is ready")}</h1>
         <p className="pq-checkout-lead">
-          {t("post.checkout.lead", "Unlock your IQ score. Here is exactly what you pay and when.")}
+          {t("post.checkout.lead_r", "Unlock your full reasoning report. Here is exactly what you pay and when.")}
         </p>
 
         <div className="pq-bill">
@@ -79,7 +79,7 @@ export default function Checkout({ getAttemptId }) {
             <div>
               <strong>{t("post.checkout.today", "Today")}</strong>
               <ul>
-                <li>{t("post.checkout.inc_result", "Your IQ score, yours to keep")}</li>
+                <li>{t("pricing.item_report_r", "Your full reasoning report, yours to keep")}</li>
                 <li>{fill(t("post.checkout.inc_premium", "{days} days of premium membership"), values)}</li>
               </ul>
             </div>
@@ -101,8 +101,8 @@ export default function Checkout({ getAttemptId }) {
           <p>
             {fill(
               t(
-                "post.checkout.cancel_body",
-                "You can cancel at any time on your account page. Cancel before {date} and you will not be charged {monthly}. After you cancel, premium stays on until the end of the period you paid for, and your IQ score stays yours.",
+                "post.checkout.cancel_body_r",
+                "You can cancel at any time on your account page. Cancel before {date} and you will not be charged {monthly}. After you cancel, premium stays on until the end of the period you paid for, and your report stays yours.",
               ),
               values,
             )}

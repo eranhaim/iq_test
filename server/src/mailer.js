@@ -30,7 +30,7 @@ const TEMPLATES = {
       subject: "Your IQSona payment is confirmed",
       body:
         `Thank you. We received ${d.amount}.\n\n` +
-        `Your IQ result is unlocked and stays yours.\n` +
+        `Your assessment report is unlocked and stays yours.\n` +
         `Premium access is active until ${d.renewsOn}.\n\n` +
         `Unless you cancel before ${d.renewsOn}, we will charge ${d.renewal} on ${d.renewsOn} ` +
         `and then ${d.renewal} every month until you cancel.\n\n` +
@@ -40,7 +40,7 @@ const TEMPLATES = {
       subject: "התשלום שלך ל-IQSona אושר",
       body:
         `תודה. קיבלנו ${d.amount}.\n\n` +
-        `תוצאת ה-IQ שלך נפתחה ונשארת שלך.\n` +
+        `דוח ההערכה שלך נפתח ונשאר שלך.\n` +
         `הגישה לפרימיום פעילה עד ${d.renewsOn}.\n\n` +
         `אם לא תבטל לפני ${d.renewsOn}, נחייב ${d.renewal} ב-${d.renewsOn} ` +
         `ולאחר מכן ${d.renewal} בכל חודש עד שתבטל.\n\n` +
@@ -54,7 +54,7 @@ const TEMPLATES = {
         `Your 7 days of premium access end on ${d.renewsOn}.\n\n` +
         `On ${d.renewsOn} we will charge ${d.renewal}, and then ${d.renewal} every month until you cancel.\n\n` +
         `If you don't want to continue, cancel before ${d.renewsOn} in your account: ${d.accountUrl}\n` +
-        `Your purchased IQ result stays yours either way.`,
+        `Your purchased report stays yours either way.`,
     }),
     he: (d) => ({
       subject: `תזכורת: ב-${d.renewsOn} יחויבו ${d.renewal}`,
@@ -62,7 +62,7 @@ const TEMPLATES = {
         `7 ימי הגישה לפרימיום מסתיימים ב-${d.renewsOn}.\n\n` +
         `ב-${d.renewsOn} נחייב ${d.renewal}, ולאחר מכן ${d.renewal} בכל חודש עד שתבטל.\n\n` +
         `אם אינך רוצה להמשיך, בטל לפני ${d.renewsOn} בחשבון שלך: ${d.accountUrl}\n` +
-        `תוצאת ה-IQ שרכשת נשארת שלך בכל מקרה.`,
+        `הדוח שרכשת נשאר שלך בכל מקרה.`,
     }),
   },
   renewal_receipt: {
@@ -87,18 +87,18 @@ const TEMPLATES = {
       body: d.retryOn
         ? `Your payment of ${d.amount} was declined. Premium access is paused.\n` +
           `We will try again on ${d.retryOn}. You can also cancel instead: ${d.accountUrl}\n` +
-          `Your purchased IQ result stays available.`
+          `Your purchased report stays available.`
         : `Your payment of ${d.amount} was declined again, so your membership has ended. ` +
-          `You won't be charged again.\nYour purchased IQ result stays available: ${d.accountUrl}`,
+          `You won't be charged again.\nYour purchased report stays available: ${d.accountUrl}`,
     }),
     he: (d) => ({
       subject: "לא הצלחנו לחדש את המנוי שלך ל-IQSona",
       body: d.retryOn
         ? `התשלום בסך ${d.amount} נדחה. הגישה לפרימיום מושהית.\n` +
           `ננסה שוב ב-${d.retryOn}. אפשר גם לבטל במקום זאת: ${d.accountUrl}\n` +
-          `תוצאת ה-IQ שרכשת נשארת זמינה.`
+          `הדוח שרכשת נשאר זמין.`
         : `התשלום בסך ${d.amount} נדחה שוב, ולכן המנוי הסתיים. לא תחויב שוב.\n` +
-          `תוצאת ה-IQ שרכשת נשארת זמינה: ${d.accountUrl}`,
+          `הדוח שרכשת נשאר זמין: ${d.accountUrl}`,
     }),
   },
   cancellation_confirmation: {
@@ -107,14 +107,14 @@ const TEMPLATES = {
       body:
         `Your membership is canceled. You won't be charged again.\n` +
         (d.accessUntil ? `Premium access continues until ${d.accessUntil}.\n` : "") +
-        `Your purchased IQ result stays yours: ${d.accountUrl}`,
+        `Your purchased report stays yours: ${d.accountUrl}`,
     }),
     he: (d) => ({
       subject: "המנוי שלך ל-IQSona בוטל",
       body:
         `המנוי שלך בוטל. לא תחויב שוב.\n` +
         (d.accessUntil ? `הגישה לפרימיום נמשכת עד ${d.accessUntil}.\n` : "") +
-        `תוצאת ה-IQ שרכשת נשארת שלך: ${d.accountUrl}`,
+        `הדוח שרכשת נשאר שלך: ${d.accountUrl}`,
     }),
   },
   refund_issued: {

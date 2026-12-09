@@ -20,12 +20,12 @@ export default function Pricing() {
         <h2>{t("pricing.title2", "One simple plan.")}</h2>
         <p>
           {fill(
-            t("pricing.subtitle2", "Take the test for free. Unlock your score for {today}, with {days} days of premium included."),
+            t("pricing.subtitle_r", "Take the assessment for free. Unlock your report for {today}, with {days} days of premium included."),
             values,
           )}
         </p>
         <ul className="check-list compact">
-          <li>{t("pricing.item_score", "Your IQ score, yours to keep")}</li>
+          <li>{t("pricing.item_report_r", "Your full reasoning report, yours to keep")}</li>
           <li>{fill(t("post.checkout.inc_premium", "{days} days of premium membership"), values)}</li>
           <li>{t("pricing.item_training", "Premium includes seven training games, a daily workout and your progress history")}</li>
           <li>{t("pricing.item_cancel", "Cancel anytime on your account page")}</li>
@@ -37,7 +37,7 @@ export default function Pricing() {
           <div>
             <span>{t("pricing.today", "Today")}</span>
             <strong>{values.today}</strong>
-            <small>{fill(t("pricing.intro", "score + {days} days"), values)}</small>
+            <small>{fill(t("pricing.intro_r", "report + {days} days"), values)}</small>
           </div>
           <div>
             <span>{t("pricing.then", "Then")}</span>
@@ -46,13 +46,13 @@ export default function Pricing() {
           </div>
         </div>
         <LocaleLink to="/quiz" className="btn btn-primary full">
-          {t("pricing.cta", "Start My IQ Test")}
+          {t("hero.cta_r", "Start the assessment")}
         </LocaleLink>
         <p>
           {fill(
             t(
-              "pricing.note2",
-              "You pay {today} when you unlock your score. Unless you cancel within {days} days, membership renews at {monthly} and then every month until you cancel.",
+              "pricing.note_r",
+              "You pay {today} when you unlock your report. Unless you cancel within {days} days, membership renews at {monthly} and then every month until you cancel.",
             ),
             values,
           )}

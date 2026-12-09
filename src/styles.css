@@ -268,6 +268,36 @@ img {
   margin-top: 16px;
 }
 
+.hero-areas {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.hero-areas li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+.hero-area-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+
+.hero-area-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #14595b;
+}
+
 .result-meta {
   display: flex;
   flex-direction: column;

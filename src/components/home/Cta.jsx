@@ -8,20 +8,15 @@ export default function Cta() {
     <section className="cta container">
       <div className="cta-inner">
         <div className="cta-copy">
-          <h2>{t("cta.title", "Ready to find your IQ Score?")}</h2>
-          <p>
-            {t(
-              "cta.subtitle2",
-              "40 questions. Up to 20 minutes. Free to take.",
-            )}
-          </p>
+          <h2>{t("cta.title_r", "Ready to start?")}</h2>
+          <p>{t("cta.subtitle_r", "60 questions. About 30–40 minutes. Free to take.")}</p>
         </div>
         <LocaleLink to="/quiz" className="btn btn-primary large">
-          {t("cta.button", "Start My IQ Test")}
+          {t("hero.cta_r", "Start the assessment")}
         </LocaleLink>
       </div>
       <p className="cta-note">
-        {t("cta.note2", "The test is free to take. Unlocking your score starts a monthly membership; cancel anytime in your account.")}
+        {t("cta.note_r", "The assessment is free to take. Unlocking your report starts a monthly membership; cancel anytime in your account.")}
       </p>
     </section>
   );

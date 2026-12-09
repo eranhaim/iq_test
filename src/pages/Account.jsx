@@ -94,7 +94,7 @@ function PaymentHistory({ payments }) {
   const { t, lang } = useI18n();
   if (!payments?.length) return null;
   const kinds = {
-    initial: t("account.pay_initial", "IQ score + introductory premium"),
+    initial: t("account.pay_initial_r", "Assessment result + introductory premium"),
     renewal: t("account.pay_renewal", "Monthly premium"),
   };
   const statuses = {

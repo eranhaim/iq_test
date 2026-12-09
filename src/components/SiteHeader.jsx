@@ -39,7 +39,7 @@ export default function SiteHeader() {
             </LocaleLink>
           )}
           <LocaleLink to="/quiz" className="btn btn-primary">
-            {t("nav.start", "Start Test")}
+            {t("nav.start_r", "Start assessment")}
           </LocaleLink>
         </div>
       </div>

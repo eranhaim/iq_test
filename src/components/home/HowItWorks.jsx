@@ -6,41 +6,31 @@ export default function HowItWorks() {
   return (
     <section id="how-it-works" className="content-section container">
       <div className="section-header centered">
-        <h2>
-          {t("how.title", "Discover your IQ score in three simple steps.")}
-        </h2>
-        <p>
-          {t(
-            "how.subtitle2",
-            "Complete the test, unlock your score and keep it in your account.",
-          )}
-        </p>
+        <h2>{t("how.title_r", "Three simple steps.")}</h2>
+        <p>{t("how.subtitle_r", "Take the assessment, unlock your report and keep it in your account.")}</p>
       </div>
       <div className="steps-grid">
         <article className="step-card">
           <div className="step-illustration step-q">?</div>
           <div className="step-num">01</div>
-          <h3>{t("step1.title", "Complete the test")}</h3>
+          <h3>{t("step1.title_r", "Take the assessment")}</h3>
           <p>
             {t(
-              "step1.text",
-              "Answer 40 progressively challenging questions inspired by Raven’s Progressive Matrices in 20 minutes or less.",
+              "step1.text_r",
+              "Answer 60 questions in six areas, with a short practice first. Your progress is saved if you need to pause.",
             )}
           </p>
         </article>
         <article className="step-card">
-          <div className="mini-score-card">
-            <div className="mini-score-top">
-              <span className="mini-number">120</span>
-              <span className="mini-label">{t("score.label", "IQ score")}</span>
-            </div>
+          <div className="profile-pills">
+            <span>{t("step2.pill_r", "6 areas")}</span>
           </div>
           <div className="step-num">02</div>
-          <h3>{t("step2.title", "Get your IQ score")}</h3>
+          <h3>{t("step2.title_r", "Get your report")}</h3>
           <p>
             {t(
-              "step2.text2",
-              "The server scores your answers. Unlock your estimated IQ score and keep it in your account.",
+              "step2.text_r",
+              "The server scores your answers. Your report shows how many you answered correctly, overall and in each area.",
             )}
           </p>
         </article>
@@ -50,12 +40,7 @@ export default function HowItWorks() {
           </div>
           <div className="step-num">03</div>
           <h3>{t("step3.title2", "Keep your result")}</h3>
-          <p>
-            {t(
-              "step3.text2",
-              "Your result stays in your account, and you can retake the test whenever you like.",
-            )}
-          </p>
+          <p>{t("step3.text_r", "Your report stays in your account, and you can take the assessment again whenever you like.")}</p>
         </article>
       </div>
     </section>

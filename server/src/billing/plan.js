@@ -9,11 +9,11 @@ import { DAY, HOUR } from "../clock.js";
 export const PLAN = Object.freeze({
   id: "monthly-v1",
   currency: "ILS",
-  initialMinor: 300, // 3 ILS today: the IQ result + 7 days of premium
+  initialMinor: 300, // 3 ILS today: the assessment report + 7 days of premium
   renewalMinor: 6000, // 60 ILS per month after that
   introDays: 7,
   // Bump when the consent wording or terms change; checkouts must send it back.
-  termsVersion: "2026-12-08",
+  termsVersion: "2026-12-09", // 2026-12-09: "IQ result" became "reasoning assessment report"
   // After a failed renewal: retry 1 day later, then 3 days later; then expire.
   retryDelaysMs: [1 * DAY, 3 * DAY],
   // Reminder email before the first 60 ILS charge.
@@ -46,10 +46,10 @@ const day = (date) => date.toISOString().slice(0, 10);
  */
 export function consentText(firstRenewalAt) {
   return (
-    `I agree to pay ${ils(PLAN.initialMinor)} today for my IQ result and ${PLAN.introDays} days ` +
+    `I agree to pay ${ils(PLAN.initialMinor)} today for my reasoning assessment report and ${PLAN.introDays} days ` +
     `of premium access. Unless I cancel before ${day(firstRenewalAt)}, I will be charged ` +
     `${ils(PLAN.renewalMinor)} on ${day(firstRenewalAt)} and then ${ils(PLAN.renewalMinor)} ` +
     `every month until I cancel. I can cancel at any time in my account; premium access then ` +
-    `continues until the end of the period I paid for, and my purchased IQ result stays mine.`
+    `continues until the end of the period I paid for, and my purchased report stays mine.`
   );
 }

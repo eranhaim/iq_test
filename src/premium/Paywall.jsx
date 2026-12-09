@@ -19,12 +19,12 @@ export default function Paywall() {
       <p>
         {subscription?.state === "past_due"
           ? t("paywall.pastDue", "Your last payment didn't go through, so premium is paused. You can update or cancel it in your account.")
-          : t("paywall.body", "Premium includes seven training games, a daily workout of three exercises and your personal progress history. The games measure how you do in each game; they don't raise your IQ.")}
+          : t("paywall.body_r", "Premium includes seven training games, a daily workout of three exercises and your personal progress history. The games measure how you do in each game; they aren't a measure of general ability.")}
       </p>
       {lapsed && (
         <p className="tr-muted">
           {latestResult
-            ? t("paywall.keep", "Your purchased IQ result and your training history stay available.")
+            ? t("paywall.keep_r", "Your purchased report and your training history stay available.")
             : t("paywall.keepHistory", "Your training history stays available.")}
         </p>
       )}
@@ -35,7 +35,7 @@ export default function Paywall() {
           </LocaleLink>
         ) : (
           <LocaleLink to="/quiz" className="tr-btn tr-btn-primary">
-            {t("paywall.takeTest", "Take the IQ test")}
+            {t("account.take_test2", "Take the reasoning assessment")}
           </LocaleLink>
         )}
         <LocaleLink to="/train/progress" className="tr-btn tr-btn-ghost">

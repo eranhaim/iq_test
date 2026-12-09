@@ -18,7 +18,7 @@
  *  - Premium access: trialing/active until current_period_end (also while
  *    cancellation is pending); canceled until current_period_end; nothing
  *    for pending, past_due or expired.
- *  - A purchased IQ result (quiz_attempts.unlocked_at) is owned for good and
+ *  - A purchased result (quiz_attempts.unlocked_at) is owned for good and
  *    does not depend on premium access.
  */
 import { clock } from "../clock.js";

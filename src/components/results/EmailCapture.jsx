@@ -40,13 +40,13 @@ export default function EmailCapture({ initialEmail = "", getAttemptId, onDone }
     <section className="pq-wrap pq-email">
       <h1>
         {t("post.email.title_a", "Where should we send")}{" "}
-        <span className="pq-hl">{t("post.email.title_hl2", "your IQ result")}</span>
+        <span className="pq-hl">{t("post.email.title_hl_r", "your report")}</span>
         {t("post.email.title_b", "?")}
       </h1>
       <p className="pq-email-sub">
         {t(
-          "post.email.subtitle2",
-          "Your receipt goes to this email, and you log in with it to see your score.",
+          "post.email.subtitle_r",
+          "Your receipt goes to this email, and you log in with it to see your report.",
         )}
       </p>
       <form onSubmit={submit} noValidate className="pq-email-form">
