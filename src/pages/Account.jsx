@@ -73,7 +73,7 @@ function CancelMembership({ sub, onCanceled }) {
         {sub.state === "past_due"
           ? t("account.cancel_confirm_past_due", "You won't be charged again, and the failed payment won't be retried.")
           : fill(
-              t("account.cancel_confirm", "You won't be charged again. Premium stays on until {until}, and your IQ score stays yours."),
+              t("account.cancel_confirm_r", "You won't be charged again. Premium stays on until {until}, and your purchased report stays yours."),
               { until },
             )}
       </p>
@@ -137,8 +137,8 @@ export default function Account() {
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
-    document.title = "My account · yourIQ";
-  }, []);
+    document.title = t("title.account", "My account · IQSona");
+  }, [t]);
 
   useEffect(() => {
     if (!user) return;

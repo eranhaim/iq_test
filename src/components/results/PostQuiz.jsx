@@ -72,7 +72,7 @@ export default function PostQuiz({ initial }) {
         <div className="pq-wrap">
           <LocaleLink to="/" className="brand" aria-label={t("nav.home", "Home")}>
             <img className="brand-logo" src="/assets/logo.svg" alt="" width="28" height="28" />
-            <span className="brand-text">yourIQ</span>
+            <span className="brand-text">IQSona</span>
           </LocaleLink>
         </div>
       </header>

@@ -1451,6 +1451,9 @@ img {
   padding: 0.8rem 1.1rem;
   cursor: pointer;
   color: var(--primary);
+  /* A select is as wide as its longest option ("Browser language (current)"). */
+  max-width: 10.5rem;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 980px) {

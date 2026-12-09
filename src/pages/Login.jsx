@@ -31,8 +31,8 @@ export default function Login() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    document.title = "Log in · yourIQ";
-  }, []);
+    document.title = t("title.login", "Log in · IQSona");
+  }, [t]);
 
   useEffect(() => {
     if (!loading && user) navigate(next, { replace: true });

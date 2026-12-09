@@ -60,7 +60,7 @@ export default function PremiumApp() {
   const playing = pathname.includes("/train/play/");
 
   useEffect(() => {
-    document.title = `${t("nav.training", "Training")} · yourIQ`;
+    document.title = `${t("nav.training", "Training")} · IQSona`;
   }, [t]);
 
   if (loading) return null;
@@ -71,7 +71,7 @@ export default function PremiumApp() {
       <header className="tr-top">
         <LocaleLink to="/" className="tr-brand" aria-label={t("nav.home", "Home")}>
           <img src="/assets/logo.svg" alt="" width="26" height="26" />
-          <span>yourIQ</span>
+          <span>IQSona</span>
         </LocaleLink>
         <div className="tr-top-actions">
           <LanguageSwitcher />

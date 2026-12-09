@@ -17,7 +17,7 @@ export default function SiteHeader() {
             width="28"
             height="28"
           />{" "}
-          <span className="brand-text">yourIQ</span>
+          <span className="brand-text">IQSona</span>
         </LocaleLink>
         <nav className="main-nav" aria-label="Primary navigation">
           <a href="#how-it-works">{t("nav.how", "How it works")}</a>

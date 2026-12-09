@@ -6,7 +6,7 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { fill, useI18n } from "../i18n/I18nProvider";
 import { GAME_TEXT } from "../premium/content";
-import { LANG_NAMES } from "./AssessmentPage";
+import { languageName } from "./AssessmentPage";
 import { DOMAINS } from "./domains";
 import "./assessment.css";
 
@@ -47,7 +47,7 @@ export default function ReportPage() {
   const [state, setState] = useState({ status: "loading" });
 
   useEffect(() => {
-    document.title = t("report.pageTitle", "Your reasoning report · yourIQ");
+    document.title = t("report.pageTitle", "Your reasoning report · IQSona");
   }, [t]);
 
   useEffect(() => {
@@ -119,7 +119,7 @@ function Report({ report, t, lang }) {
         <p className="rp-meta">
           {fill(t("report.meta", "Completed {date} · questions in {language} · version {version}"), {
             date,
-            language: LANG_NAMES[report.lang] ?? report.lang,
+            language: languageName(report.lang, lang),
             version: report.version,
           })}
         </p>

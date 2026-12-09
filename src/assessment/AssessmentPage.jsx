@@ -12,6 +12,15 @@ const CLIENT_KEY = "iqsona.assessment.clientSessionId";
 const PRACTICED_KEY = "iqsona.assessment.practiced";
 export const LANG_NAMES = { he: "עברית", en: "English", es: "Español", ru: "Русский", it: "Italiano" };
 
+/** A language's name in the interface language, for sentences ("in English" / "באנגלית"). */
+export function languageName(code, uiLang) {
+  try {
+    return new Intl.DisplayNames([uiLang], { type: "language" }).of(code) ?? LANG_NAMES[code] ?? code;
+  } catch {
+    return LANG_NAMES[code] ?? code;
+  }
+}
+
 /** fetch wrapper that keeps the error body (a 409 carries the real current step). */
 async function call(path, body) {
   let res;
@@ -73,7 +82,7 @@ function Header({ position, total }) {
       <div className="as-header-inner">
         <LocaleLink to="/" className="brand" aria-label={t("nav.home", "Home")}>
           <img className="brand-logo" src="/assets/logo.svg" alt="" width="28" height="28" />
-          <span className="brand-text">yourIQ</span>
+          <span className="brand-text">IQSona</span>
         </LocaleLink>
         {total > 0 && (
           <span className="as-counter">
@@ -485,7 +494,7 @@ function Intro({ status, onStart, busy }) {
         <li>{fill(t("assessment.intro.time", "About {minutes}–{max} minutes. There is no time limit per question."), { minutes, max: minutes + 10 })}</li>
         <li>{t("assessment.intro.memory", "Memory questions show a board briefly, once. Keep the page in view while it plays.")}</li>
         <li>{t("assessment.intro.resume", "Your progress is saved. If you lose the connection or reload, you continue where you left off.")}</li>
-        <li>{fill(t("assessment.intro.lang", "The questions will be in {language}. The language can't change once you start."), { language: LANG_NAMES[lang] })}</li>
+        <li>{fill(t("assessment.intro.lang", "The questions will be in {language}. The language can't change once you start."), { language: languageName(lang, lang) })}</li>
       </ul>
       <div className="as-domains">
         {DOMAINS.map((d) => (
@@ -522,7 +531,7 @@ export default function AssessmentPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    document.title = t("assessment.pageTitle", "Reasoning assessment · yourIQ");
+    document.title = t("assessment.pageTitle", "Reasoning assessment · IQSona");
     document.body.classList.add("as-body");
     return () => document.body.classList.remove("as-body");
   }, [t]);
@@ -621,7 +630,7 @@ export default function AssessmentPage() {
           {fill(t("assessment.resume.text", "You've answered {done} of {total} questions. The questions are in {language}."), {
             done: a.position,
             total: a.total,
-            language: LANG_NAMES[a.lang],
+            language: languageName(a.lang, lang),
           })}
         </p>
         <div className="as-actions">
@@ -631,7 +640,7 @@ export default function AssessmentPage() {
             </button>
           ) : (
             <button type="button" className="as-btn as-btn-primary" lang={a.lang} onClick={() => navigate(`${prefixFor(a.lang)}/quiz`)}>
-              {fill(t("assessment.resume.continueIn", "Continue in {language}"), { language: LANG_NAMES[a.lang] })}
+              {fill(t("assessment.resume.continueIn", "Continue in {language}"), { language: languageName(a.lang, lang) })}
             </button>
           )}
           <button
@@ -646,7 +655,7 @@ export default function AssessmentPage() {
               }
             }}
           >
-            {fill(t("assessment.resume.restartIn", "Start over in {language}"), { language: LANG_NAMES[lang] })}
+            {fill(t("assessment.resume.restartIn", "Start over in {language}"), { language: languageName(lang, lang) })}
           </button>
         </div>
       </section>

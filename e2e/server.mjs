@@ -29,6 +29,7 @@ Object.assign(process.env, {
   PAYMENT_PROVIDER: "mock",
   MOCK_PROVIDER_SECRET: "e2e-mock-secret",
   SITE_URL: "http://localhost:8100",
+  API_PUBLIC_URL: "http://localhost:8100",
   ASSESSMENT_CONTENT_DIR: writeFixture({ perDomain: 2 }),
 });
 

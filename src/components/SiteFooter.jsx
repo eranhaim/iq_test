@@ -17,7 +17,7 @@ export default function SiteFooter() {
               width="28"
               height="28"
             />{" "}
-            <span className="brand-text">yourIQ</span>
+            <span className="brand-text">IQSona</span>
           </LocaleLink>
           <div className="socials" aria-label="Social media links">
             <a href="#" aria-label="Instagram">
@@ -85,7 +85,7 @@ export default function SiteFooter() {
           <p>
             {t(
               "footer.legalText1b",
-              "Copyright © 2024-2026 yourIQ.",
+              "Copyright © 2024-2026 IQSona.",
             )}
           </p>
           <p>

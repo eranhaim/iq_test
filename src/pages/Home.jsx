@@ -11,7 +11,7 @@ import Cta from "../components/home/Cta";
 
 export default function Home() {
   useEffect(() => {
-    document.title = "yourIQ";
+    document.title = "IQSona";
   }, []);
 
   return (

@@ -23,7 +23,7 @@ export default function CheckoutReturn() {
   const [state, setState] = useState({ phase: "loading" });
 
   useEffect(() => {
-    document.title = "Payment · yourIQ";
+    document.title = t("title.payment", "Payment · IQSona");
   }, []);
 
   useEffect(() => {
