@@ -12,7 +12,7 @@ databases. No production system was accessed.
 | CSRF | Non-GET requests from another origin are refused (403 `cross_origin`); payment callbacks are mounted before this check and authenticate themselves |
 | Caching | API responses are `no-store`, `nosniff`, `Referrer-Policy: no-referrer` |
 | Authorization | Reports: signed-in owner plus purchase or membership. Admin: every `/api/admin/*` route behind `requireAdmin`. Cross-account tests exist for attempts, reports, checkouts and premium |
-| Assessment confidentiality | Content outside the repository; only the current item is sent; `check:bundle` scans the build, the tracked files and the docs |
+| Assessment confidentiality | Content outside the repository; only the current item is sent; `check:bundle` scans the built site for item ids, prompts, choices and solutions (regression test: `npm run test:scripts`); the branch history was scanned separately on 2026-12-09 |
 | Scores | The server ignores scores from the browser; the legacy endpoint answers 410 |
 | Payments | No callback alone grants anything: every payment is fetched from the provider and checked against the stored checkout (see `docs/payments-payplus.md`). No card data or CVV is stored. No database lock is held during a provider call |
 | Duplicate charges | Unique provider transaction ids; renewals and refunds without provider idempotency are never re-sent |

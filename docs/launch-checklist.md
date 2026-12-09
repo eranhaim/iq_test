@@ -16,7 +16,7 @@ Nothing on this branch is deployed. Steps and owners: [`DELIVERY.md`](DELIVERY.m
 - [ ] Deploy site and API; `curl https://iqsona.com/api/health` returns JSON.
 
 ## Before go-live checks
-- [ ] `cd server && npm test` (214), `npm run test:e2e` (8), `npm run check:i18n -- --strict`, `npm run check:bundle`, `npm audit`.
+- [ ] `cd server && npm test` (214), `npm run test:e2e` (8), `npm run check:i18n -- --strict`, `npm run check:bundle`, `npm run test:scripts`, `npm audit`.
 - [ ] Firefox and Safari (WebKit) checked by hand: automated runs used Chromium only.
 - [ ] IP retention decided (`security.md`).
 - [ ] Cloudflare rate limiting on `/api/auth/*`; a Content-Security-Policy header.

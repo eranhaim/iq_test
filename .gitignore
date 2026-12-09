@@ -10,3 +10,9 @@ server/.test-pg/
 server/.e2e-pg/
 test-results/
 playwright-report/
+
+# Environment files (any folder); only the documented example is tracked.
+.env.*
+!.env.example
+# Personal Claude Code settings.
+.claude/settings.local.json

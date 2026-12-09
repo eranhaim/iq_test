@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "start": "node server.js",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "test:scripts": "node --test scripts/check-bundle.test.mjs",
     "check:i18n": "node scripts/check-i18n.mjs --strict",
     "test:e2e": "playwright test"
   },
