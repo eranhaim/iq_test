@@ -64,7 +64,6 @@ Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russ
    ```
    If a Cloudflare Git integration (Workers Builds) is connected to this repo, a push to `main` may deploy by itself. Check the Cloudflare dashboard before you deploy by hand.
 4. **Test the full flow locally** with the mock provider (see [`docs/billing.md`](docs/billing.md)), then in production once a real provider exists. Sign in with an address in `ADMIN_EMAILS` and open `/admin`.
-5. **Finish Tranzila** (chosen 2026-12-09): the adapter exists ([`docs/payments-tranzila.md`](docs/payments-tranzila.md)) but has only run against a local stand-in. Terminal set-up, open questions to Tranzila, then a test-terminal run.
 6. **Fix `www.iqsona.com`** (DNS record or redirect to the apex).
 7. Smaller items in section 9.
 
@@ -247,7 +246,6 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 
 ## 9. Known issues and gaps
 
-- **Tranzila not yet run for real.** The adapter is tested against a stand-in built from Tranzila's documentation; see `docs/payments-tranzila.md` for what must be confirmed.
 - **Emails have no real transport.** `email_outbox` tracks queued/sending/accepted/failed/abandoned and `server/src/email/delivery.js` retries with backoff, but only a mock transport exists (runs outside production). Production emails stay `queued` until a real transport is added.
 - **Premium training: open decisions** (from the spec): calibrate the five levels with pilot data, decide the puzzle pool size, confirm what stays accessible after premium ends (today: history readable, play locked), and match the palette and fonts to real brand assets. Spanish, Russian and Italian premium translations are missing. See [`docs/premium.md`](docs/premium.md).
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.

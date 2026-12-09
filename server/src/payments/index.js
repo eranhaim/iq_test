@@ -1,7 +1,7 @@
 /**
  * Payment providers. Billing code talks only to this interface, so the
  * provider can be chosen (or changed) without touching checkout, renewals or
- * cancellation. Real adapter: tranzila.js (Tranzila, chosen 2026-12-09).
+ * cancellation.
  *
  * Interface (all amounts in minor units, e.g. agorot):
  *
@@ -62,12 +62,10 @@
  */
 import { config } from "../config.js";
 import { mockManagedProvider, mockProvider } from "./mock.js";
-import { tranzilaFromConfig } from "./tranzila.js";
 
 export { InvalidNotification, PaymentOutcomeUnknown } from "./errors.js";
 
 const PROVIDERS = { mock: mockProvider, mock_managed: mockManagedProvider };
-let tranzila;
 
 /** The provider for new checkouts, or null when none is configured. */
 export function checkoutProvider() {
@@ -76,7 +74,6 @@ export function checkoutProvider() {
 
 /** The provider by name (for notifications and renewals of existing subscriptions). */
 export function providerByName(name) {
-  if (name === "tranzila") return (tranzila ??= tranzilaFromConfig());
   const provider = PROVIDERS[name];
   if (!provider) return null;
   if (name.startsWith("mock") && config.isProd) return null;

@@ -58,23 +58,6 @@ async function recordUnknownOutcome(providerName, rawBody, query, err) {
   return { status: 502, result: "outcome_unknown" };
 }
 
-// Tranzila sends the buyer back here (GET or POST, success or failure). The
-// callback is processed like a notification, then the buyer goes to the
-// site's return page, which shows the status from the database.
-payments.on(["GET", "POST"], "/tranzila/return", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
-  const rawBody = c.req.method === "POST" ? await c.req.text() : "";
-  const headers = Object.fromEntries([...c.req.raw.headers].map(([k, v]) => [k.toLowerCase(), v]));
-  const query = c.req.query();
-  const { result } = await processNotification("tranzila", { rawBody, headers, query });
-  if (result === "invalid_notification" || result === "unknown_provider") {
-    return c.text("This payment link is not valid.", 400);
-  }
-  const ref = String(query.ref).match(/IQ-[A-Z0-9]{8}/)?.[0];
-  const checkout = ref ? await findCheckout(ref) : null;
-  const prefix = checkout && checkout.lang !== "en" ? `/${checkout.lang}` : "";
-  return c.redirect(`${config.siteUrl}${prefix}/checkout/return?ref=${ref}`, 303);
-});
-
 payments.post("/:provider/notify", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
   const rawBody = await c.req.text();
   const headers = Object.fromEntries([...c.req.raw.headers].map(([k, v]) => [k.toLowerCase(), v]));

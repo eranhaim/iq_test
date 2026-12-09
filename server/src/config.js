@@ -49,21 +49,6 @@ export const config = {
   // 40-question quiz). Off by default; kept only as a rollback path.
   legacyQuiz: process.env.LEGACY_QUIZ === "1",
 
-  // Tranzila (src/payments/tranzila.js, docs/payments-tranzila.md). The
-  // provider is available only when terminal, app key and secret are all set.
-  tranzila: {
-    terminal: process.env.TRANZILA_TERMINAL || "",
-    // Terminal for server-side token charges, if Tranzila gives a separate one.
-    tokenTerminal: process.env.TRANZILA_TOKEN_TERMINAL || "",
-    appKey: process.env.TRANZILA_APP_KEY || "",
-    secret: process.env.TRANZILA_SECRET || "",
-    apiBase: process.env.TRANZILA_API_BASE || "https://api.tranzila.com",
-    directBase: process.env.TRANZILA_DIRECT_BASE || "https://directng.tranzila.com",
-    // Where Tranzila sends the buyer and its notifications back (this API).
-    callbackBase:
-      process.env.API_PUBLIC_URL || (isProd ? "https://api.iqsona.com" : "http://localhost:8000"),
-  },
-
   // Legacy UPay notification logger (routes/upay.js). It stores notifications
   // as unverified and grants nothing.
   upayIpnKey: process.env.UPAY_IPN_KEY || "",
@@ -74,12 +59,6 @@ if (isProd && !config.resendApiKey) {
 }
 if (isProd && !config.assessmentContentDir) {
   throw new Error("ASSESSMENT_CONTENT_DIR is required in production (private assessment content)");
-}
-if (
-  config.paymentProvider === "tranzila" &&
-  (!config.tranzila.terminal || !config.tranzila.appKey || !config.tranzila.secret)
-) {
-  if (isProd) throw new Error("PAYMENT_PROVIDER=tranzila needs TRANZILA_TERMINAL, TRANZILA_APP_KEY and TRANZILA_SECRET");
 }
 if (isProd && config.paymentProvider.startsWith("mock")) {
   throw new Error("Mock payment providers are not allowed in production");

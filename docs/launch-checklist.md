@@ -5,7 +5,6 @@ Nothing on this branch is deployed. Each item needs the owner.
 ## Blockers
 - [ ] Merge `feature/iqsona-premium` into `main` after review (not done by Claude).
 - [ ] Put the private assessment content on the server, outside the repo, read-only; set `ASSESSMENT_CONTENT_DIR`. Check `GET /api/assessment/status` → `available: true`.
-- [ ] Tranzila (chosen 2026-12-09; adapter built and tested against a stand-in only): set up the terminal (token module, field 20 for DCdisable, API key), get answers to the open questions in `docs/payments-tranzila.md`, then run the full flow on a Tranzila test terminal before real cards.
 - [ ] Implement a real email transport for `server/src/email/delivery.js` (e.g. Resend) and run `deliverDue` in production; today production emails stay `queued`. Verify the sending domain.
 - [ ] Legal review of consent, renewal, cancellation and email texts in all five languages (`docs/translation-review.md`); bump `PLAN.termsVersion` after any change.
 - [ ] Native-speaker review of es, ru, it (and new he) texts and of the assessment items.
