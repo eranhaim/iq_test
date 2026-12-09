@@ -109,9 +109,9 @@ async function stepFor(tx, session, bank, c) {
   const r = await currentResponse(tx, session);
   const item = bank.byId.get(r.item_id);
   if (isMemory(item) && r.status === "exposing") {
-    // The page was reloaded or lost while the stimulus was showing: no replay.
-    const problem = exposureProblem(item.visual, new Date(r.exposure_started_at), clock.now());
-    if (problem) return invalidate(tx, session, bank, r, "reload", c);
+    // Asking for the step mid-exposure means the page lost it (reload, crash,
+    // lost connection): the stimulus is never shown twice, so the item is void.
+    return invalidate(tx, session, bank, r, "reload", c);
   }
   return { step: publicStep(bank, session, r) };
 }

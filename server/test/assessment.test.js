@@ -394,12 +394,12 @@ describe("memory items", () => {
     assert.equal(late.status, 409); // the question stays answerable: no dropping a hard item
   });
 
-  test("a reload during the exposure voids it once its time is up", async () => {
+  test("a reload during the exposure voids it, whenever it happens", async () => {
     const b = new Browser(app);
     const s = await start(b);
     const step = await toMemory(b, s.id);
     const ex = await b.post(`/api/assessment/sessions/${s.id}/exposure`, { itemId: step.itemId });
-    clock.advance(ex.json.durationMs + flow.EXPOSURE_GRACE_MS + 1000);
+    clock.advance(ex.json.durationMs); // within the valid window: still no replay, no question
     const resumed = await b.get(`/api/assessment/sessions/${s.id}`);
     assert.equal(resumed.json.invalidated, step.itemId);
     assert.notEqual(resumed.json.step.itemId, step.itemId);

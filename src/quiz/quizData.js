@@ -1,4 +1,9 @@
 /**
+ * RETIRED: the legacy 40-question quiz. The site no longer imports this file;
+ * it is kept so server/test/scoring.test.js can check the legacy answer key,
+ * which still scores historical attempts behind LEGACY_QUIZ=1.
+ */
+/**
  * Quiz content, in display order. English lives here; translations live in
  * lang/*.json as quiz.<id>.text and quiz.<id>.o<optionIndex>.
  *

@@ -175,7 +175,20 @@ export default function Account() {
             </p>
           )}
 
-          {latestResult ? (
+          {latestResult?.kind === "reasoning" ? (
+            <div className="account-score">
+              <span>{t("account.your_report", "Your reasoning assessment")}</span>
+              <strong>
+                {fill(t("account.report_score", "{correct} of {total}"), { correct: latestResult.correct, total: latestResult.total })}
+              </strong>
+              <small>
+                {fill(t("account.report_detail", "questions correct · {date}"), { date: formatDate(latestResult.created_at, lang) })}
+              </small>
+              <LocaleLink to={`/results/${latestResult.id}`} className="btn btn-primary">
+                {t("account.view_report", "View full report")}
+              </LocaleLink>
+            </div>
+          ) : latestResult ? (
             <div className="account-score">
               <span>{t("account.your_iq", "Your IQ score")}</span>
               <strong>{latestResult.iq}</strong>
@@ -186,10 +199,11 @@ export default function Account() {
                   date: formatDate(latestResult.created_at, lang),
                 })}
               </small>
+              <small>{t("account.legacy_note", "From the earlier version of the test.")}</small>
             </div>
           ) : (
             <LocaleLink to="/quiz" className="btn btn-primary auth-submit">
-              {t("account.take_test", "Take the IQ test")}
+              {t("account.take_test2", "Take the reasoning assessment")}
             </LocaleLink>
           )}
 

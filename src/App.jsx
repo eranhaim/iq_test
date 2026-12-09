@@ -7,7 +7,7 @@ import {
 } from "./i18n/I18nProvider";
 import { track } from "./api";
 import Home from "./pages/Home";
-import Quiz from "./pages/Quiz";
+import AssessmentPage from "./assessment/AssessmentPage";
 import Login from "./pages/Login";
 import Account from "./pages/Account";
 import CheckoutReturn from "./pages/CheckoutReturn";
@@ -15,6 +15,8 @@ import NotFound from "./pages/NotFound";
 
 // Admin code is only downloaded by people who open /admin.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
+// The purchased report is only downloaded by people who open it.
+const ReportPage = lazy(() => import("./assessment/ReportPage"));
 // Premium training is only downloaded by people who open it.
 const PremiumApp = lazy(() => import("./premium/PremiumApp"));
 
@@ -44,7 +46,15 @@ function PageViewTracker() {
 const pages = (
   <>
     <Route index element={<Home />} />
-    <Route path="quiz" element={<Quiz />} />
+    <Route path="quiz" element={<AssessmentPage />} />
+    <Route
+      path="results/:attemptId"
+      element={
+        <Suspense fallback={null}>
+          <ReportPage />
+        </Suspense>
+      }
+    />
     <Route path="login" element={<Login />} />
     <Route path="account" element={<Account />} />
     <Route path="checkout/return" element={<CheckoutReturn />} />
