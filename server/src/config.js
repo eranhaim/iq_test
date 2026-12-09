@@ -49,6 +49,23 @@ export const config = {
   // 40-question quiz). Off by default; kept only as a rollback path.
   legacyQuiz: process.env.LEGACY_QUIZ === "1",
 
+  // PayPlus (src/payments/payplus.js, docs/payments-payplus.md). Available
+  // only when every credential is set. PAYPLUS_API_BASE has no default, so
+  // nothing can reach a PayPlus environment by accident.
+  payplus: {
+    apiBase: process.env.PAYPLUS_API_BASE || "",
+    apiKey: process.env.PAYPLUS_API_KEY || "",
+    secretKey: process.env.PAYPLUS_SECRET_KEY || "",
+    paymentPageUid: process.env.PAYPLUS_PAYMENT_PAGE_UID || "",
+    terminalUid: process.env.PAYPLUS_TERMINAL_UID || "",
+    cashierUid: process.env.PAYPLUS_CASHIER_UID || "",
+    // Set to 1 only after PayPlus confirms how a hosted-page token is stored
+    // and charged (docs/payments-payplus.md). Until then checkout stays closed.
+    renewalsConfirmed: process.env.PAYPLUS_TOKEN_RENEWALS_CONFIRMED === "1",
+    callbackBase:
+      process.env.API_PUBLIC_URL || (isProd ? "https://api.iqsona.com" : "http://localhost:8000"),
+  },
+
   // Legacy UPay notification logger (routes/upay.js). It stores notifications
   // as unverified and grants nothing.
   upayIpnKey: process.env.UPAY_IPN_KEY || "",
@@ -59,6 +76,14 @@ if (isProd && !config.resendApiKey) {
 }
 if (isProd && !config.assessmentContentDir) {
   throw new Error("ASSESSMENT_CONTENT_DIR is required in production (private assessment content)");
+}
+if (isProd && !["", "payplus"].includes(config.paymentProvider)) {
+  throw new Error(`PAYMENT_PROVIDER=${config.paymentProvider} is not allowed in production (only payplus)`);
+}
+if (isProd && config.paymentProvider === "payplus") {
+  const p = config.payplus;
+  const missing = ["apiBase", "apiKey", "secretKey", "paymentPageUid", "terminalUid", "cashierUid"].filter((k) => !p[k]);
+  if (missing.length) throw new Error(`PAYMENT_PROVIDER=payplus is missing settings: ${missing.join(", ")}`);
 }
 if (isProd && config.paymentProvider.startsWith("mock")) {
   throw new Error("Mock payment providers are not allowed in production");

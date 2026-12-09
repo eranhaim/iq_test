@@ -444,6 +444,7 @@ async function claimDueRenewal(now) {
               'pending', 'renewal', ${idempotencyKey}, ${now}, ${now})
       ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
       RETURNING id, status, created_at`;
+    const retry = !payment;
     if (!payment) {
       [payment] = await tx`SELECT id, status, created_at FROM payments WHERE idempotency_key = ${idempotencyKey}`;
     }
@@ -452,17 +453,12 @@ async function claimDueRenewal(now) {
         next_charge_at = ${new Date(now.getTime() + PLAN.uncertainRetryMs)}, updated_at = ${now}
       WHERE id = ${sub.id}`;
     if (payment.status !== "pending") return { outcome: "already_processed" };
-    // A provider dedupes a key only for a while. Past that, sending it again
-    // could charge twice, so the attempt waits for manual reconciliation.
-    if (provider.idempotencyWindowMs && now - payment.created_at > provider.idempotencyWindowMs) {
-      await systemEvent(tx, {
-        userId: sub.user_id,
-        name: "renewal_needs_reconciliation",
-        props: { paymentId: payment.id, idempotencyKey },
-      });
-      return { outcome: "needs_reconciliation" };
-    }
     return {
+      // Without provider idempotency an attempt with an unknown outcome is
+      // never sent again: step 2 only asks the provider what happened.
+      lookupOnly: retry && provider.idempotentCharges === false,
+      startedAt: payment.created_at,
+      userId: sub.user_id,
       subscriptionId: sub.id,
       paymentId: payment.id,
       provider,
@@ -558,6 +554,9 @@ async function settleRenewal(claim, result, now) {
 }
 
 /** One renewal, end to end. */
+/** An unknown renewal the provider still can't confirm after this long goes to a person. */
+const RECONCILE_AFTER_MS = 24 * 60 * 60 * 1000;
+
 async function renewOne(now) {
   const claim = await claimDueRenewal(now);
   if (!claim) return null;
@@ -565,9 +564,19 @@ async function renewOne(now) {
   let result;
   try {
     // Step 2: no transaction is open while the provider works.
-    result = await claim.provider.chargeSavedPaymentMethod(claim.charge);
+    result = claim.lookupOnly
+      ? await claim.provider.lookupCharge({ idempotencyKey: claim.charge.idempotencyKey, token: claim.charge.token })
+      : await claim.provider.chargeSavedPaymentMethod(claim.charge);
   } catch {
     result = null;
+  }
+  if (claim.lookupOnly && !result && now - claim.startedAt > RECONCILE_AFTER_MS) {
+    await systemEvent(sql, {
+      userId: claim.userId,
+      name: "renewal_needs_reconciliation",
+      props: { paymentId: claim.paymentId, idempotencyKey: claim.charge.idempotencyKey },
+    });
+    return "needs_reconciliation";
   }
   return settleRenewal(claim, result, now);
 }
@@ -579,7 +588,7 @@ async function renewOne(now) {
  */
 async function reconcilePendingRenewals(now) {
   const stale = await sql`
-    SELECT p.id, p.idempotency_key, s.id AS subscription_id, s.provider
+    SELECT p.id, p.idempotency_key, s.id AS subscription_id, s.provider, s.provider_ref
     FROM payments p JOIN subscriptions s ON s.id = p.subscription_id
     WHERE p.status = 'pending' AND p.kind = 'renewal'
       AND p.updated_at <= ${new Date(now.getTime() - PLAN.uncertainRetryMs)}
@@ -590,7 +599,7 @@ async function reconcilePendingRenewals(now) {
     if (!provider?.lookupCharge) continue;
     let found;
     try {
-      found = await provider.lookupCharge({ idempotencyKey: p.idempotency_key });
+      found = await provider.lookupCharge({ idempotencyKey: p.idempotency_key, token: p.provider_ref });
     } catch {
       continue;
     }
@@ -623,6 +632,13 @@ async function processAutoRefunds(now) {
   for (const p of due) {
     const provider = providerByName(p.provider);
     if (!provider?.refundPayment) continue;
+    if (provider.idempotentRefunds === false) {
+      // No idempotency at the provider: one attempt only, claimed before the call.
+      const [claimed] = await sql`
+        UPDATE payments SET refund_attempted_at = ${now}
+        WHERE id = ${p.id} AND refund_attempted_at IS NULL AND status = 'paid' RETURNING id`;
+      if (!claimed) continue;
+    }
     let result;
     try {
       result = await provider.refundPayment({
@@ -631,8 +647,15 @@ async function processAutoRefunds(now) {
         currency: p.currency,
         idempotencyKey: `refund:${p.id}`,
       });
-    } catch {
-      continue; // next run retries with the same key
+    } catch (err) {
+      if (provider.idempotentRefunds === false) {
+        await systemEvent(sql, {
+          userId: p.user_id,
+          name: "refund_needs_reconciliation",
+          props: { paymentId: p.id, error: String(err?.message || err).slice(0, 300) },
+        });
+      }
+      continue; // idempotent providers: next run retries with the same key
     }
     if (!result?.ok) continue;
     await sql.begin(async (tx) => {
@@ -664,6 +687,35 @@ async function processAutoRefunds(now) {
  * cancellations, and refunds. Safe to run concurrently with itself, with
  * cancellations and with notifications.
  */
+/**
+ * Checkouts still pending a while after they were opened: asks the provider
+ * whether the payment exists (the callback may have been lost). The answer
+ * goes through the same verification as a callback.
+ */
+export async function reconcileCheckouts(now = clock.now()) {
+  const open = await sql`
+    SELECT ref, provider, status, amount_minor, currency, provider_session_ref, provider_customer_ref
+    FROM checkouts
+    WHERE status = 'pending'
+      AND created_at <= ${new Date(now.getTime() - 10 * 60 * 1000)}
+      AND created_at > ${new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)}`;
+  let settled = 0;
+  for (const checkout of open) {
+    const provider = providerByName(checkout.provider);
+    if (!provider?.findCheckoutPayment) continue;
+    let event;
+    try {
+      event = await provider.findCheckoutPayment(checkout);
+    } catch {
+      continue; // provider unreachable: the next run asks again
+    }
+    if (!event || event.type === "ignored") continue;
+    await handlePaymentEvent(provider, event);
+    settled += 1;
+  }
+  return settled;
+}
+
 export async function runBilling(now = clock.now()) {
   const summary = {
     reminders: 0, ended: 0, renewed: 0, failed: 0, expired: 0, uncertain: 0,
@@ -725,7 +777,10 @@ export async function runBilling(now = clock.now()) {
     if ((await cancelAtProvider(id)) === "canceled") summary.providerCancels += 1;
   }
 
-  // 5. Unknown outcomes after cancellation, then refunds.
+  // 5. Checkouts whose payment callback never arrived.
+  summary.checkoutsReconciled = await reconcileCheckouts(now);
+
+  // 6. Unknown outcomes after cancellation, then refunds.
   summary.reconciled = await reconcilePendingRenewals(now);
   summary.refunded = await processAutoRefunds(now);
   return summary;

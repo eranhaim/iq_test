@@ -28,7 +28,17 @@ export async function processNotification(providerName, { rawBody, headers, quer
     if (err instanceof PaymentOutcomeUnknown) return recordUnknownOutcome(providerName, rawBody, query, err);
     throw err;
   }
-  if (event.type === "ignored") return { status: 200, result: "ignored", reason: event.reason };
+  if (event.type === "ignored") {
+    if (event.reason?.startsWith("verification_failed")) {
+      // Auditable: a payment that did not match its checkout grants nothing.
+      await sql`
+        INSERT INTO events (visitor_id, name, props)
+        VALUES ('system', 'payment_verification_failed',
+                ${sql.json({ provider: providerName, ref: event.ref ?? null, reason: event.reason })})`;
+      console.warn(`payment verification failed (${providerName}, ${event.ref}): ${event.reason}`);
+    }
+    return { status: 200, result: "ignored", reason: event.reason };
+  }
   const outcome = event.type.startsWith("subscription_")
     ? await handleSubscriptionEvent(provider, event)
     : await handlePaymentEvent(provider, event);
@@ -37,7 +47,9 @@ export async function processNotification(providerName, { rawBody, headers, quer
 
 async function findCheckout(ref) {
   const [row] = await sql`
-    SELECT ref, provider, status, amount_minor, currency, lang, visitor_id, user_id FROM checkouts WHERE ref = ${ref}`;
+    SELECT ref, provider, status, amount_minor, currency, lang, visitor_id, user_id,
+           provider_session_ref, provider_customer_ref
+    FROM checkouts WHERE ref = ${ref}`;
   return row ?? null;
 }
 
@@ -57,6 +69,21 @@ async function recordUnknownOutcome(providerName, rawBody, query, err) {
   console.error(`payment outcome unknown (${providerName}, ${ref}): ${err.message}`);
   return { status: 502, result: "outcome_unknown" };
 }
+
+// The buyer's browser coming back from a hosted payment page. Only a hint:
+// the adapter looks the transaction up at the provider before anything is
+// granted. Then the buyer goes to the site's return page, which reads the
+// status from the database.
+payments.get("/payplus/return", async (c) => {
+  const query = c.req.query();
+  const { result } = await processNotification("payplus", { rawBody: "", headers: {}, query });
+  if (result === "invalid_notification" || result === "unknown_provider") {
+    return c.text("This payment link is not valid.", 400);
+  }
+  const checkout = await findCheckout(String(query.ref));
+  const prefix = checkout && checkout.lang !== "en" ? `/${checkout.lang}` : "";
+  return c.redirect(`${config.siteUrl}${prefix}/checkout/return?ref=${checkout.ref}`, 303);
+});
 
 payments.post("/:provider/notify", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
   const rawBody = await c.req.text();

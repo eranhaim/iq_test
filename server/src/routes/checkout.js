@@ -60,7 +60,7 @@ checkout.post("/", async (c) => {
   // Double clicks and refreshes reuse the open checkout instead of creating
   // another one, so one attempt has one live payment at a time.
   let [row] = await sql`
-    SELECT id, ref FROM checkouts
+    SELECT id, ref, provider_customer_ref FROM checkouts
     WHERE attempt_id = ${attempt.id} AND visitor_id = ${visitorId} AND status = 'pending'
       AND provider = ${provider.name} AND lower(email) = ${email.toLowerCase()}
       AND created_at > ${new Date(now.getTime() - REUSE_PENDING_MS)}
@@ -74,7 +74,7 @@ checkout.post("/", async (c) => {
         ${PLAN.initialMinor}, ${PLAN.currency}, ${PLAN.renewalMinor}, ${provider.name}, ${lang},
         ${PLAN.termsVersion}, ${consentText(firstRenewalAt)}, ${now}, ${c.get("ip")},
         ${c.req.header("user-agent")?.slice(0, 300) ?? null}, ${now})
-      RETURNING id, ref`;
+      RETURNING id, ref, provider_customer_ref`;
     await recordEvent(c, "checkout_start", {
       props: { ref: row.ref, amountMinor: PLAN.initialMinor, currency: PLAN.currency },
     });
@@ -87,6 +87,7 @@ checkout.post("/", async (c) => {
     currency: PLAN.currency,
     description: `IQSona: assessment report + ${PLAN.introDays} days of premium (${row.ref})`,
     customerEmail: email,
+    providerCustomerRef: row.provider_customer_ref,
     lang,
     returnUrl: `${config.siteUrl}${prefix}/checkout/return?ref=${row.ref}`,
     notifyUrl: `${config.apiPublicUrl}/api/payments/${provider.name}/notify`,
@@ -95,6 +96,13 @@ checkout.post("/", async (c) => {
       ? { amountMinor: PLAN.renewalMinor, currency: PLAN.currency, interval: "month", startAt: firstRenewalAt }
       : undefined,
   });
+  if (session.providerSessionRef || session.providerCustomerRef) {
+    // Kept server-side to verify the payment later; never sent to the browser.
+    await sql`
+      UPDATE checkouts SET provider_session_ref = ${session.providerSessionRef ?? null},
+        provider_customer_ref = ${session.providerCustomerRef ?? null}
+      WHERE id = ${row.id}`;
+  }
   return c.json({ ref: row.ref, redirect: session.redirect });
 });
 
