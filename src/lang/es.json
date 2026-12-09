@@ -538,5 +538,7 @@
   "game.dockScan.symbol.hollowCircle": "círculo hueco",
   "game.dockScan.symbol.hollowTriangle": "triángulo hueco",
   "game.dockScan.symbol.stripedCircle": "círculo a rayas",
-  "game.dockScan.symbol.stripedTriangle": "triángulo a rayas"
+  "game.dockScan.symbol.stripedTriangle": "triángulo a rayas",
+  "lang.useBrowser": "Usar el idioma de mi navegador",
+  "lang.usingBrowser": "Idioma del navegador (actual)"
 }

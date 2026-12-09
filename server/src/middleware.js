@@ -56,7 +56,7 @@ export async function session(c, next) {
   if (token) {
     const tokenHash = sha256(token);
     const [row] = await sql`
-      SELECT u.id, u.email, u.name, u.role, u.lang, s.last_seen_at
+      SELECT u.id, u.email, u.name, u.role, u.lang, u.preferred_lang, s.last_seen_at
       FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ${tokenHash} AND s.expires_at > now()`;
     if (row) {

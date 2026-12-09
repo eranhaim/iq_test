@@ -538,5 +538,7 @@
   "assessment.domain.MEM.name": "זיכרון חזותי",
   "assessment.domain.MEM.about": "זכירת המשבצות שהוצגו, או הסדר שלהן, אחרי הצגה קצרה.",
   "assessment.domain.VER.name": "חשיבה מילולית",
-  "assessment.domain.VER.about": "קריאה מדויקת של משפטים והוראות קצרים, כולל סדר וחריגים."
+  "assessment.domain.VER.about": "קריאה מדויקת של משפטים והוראות קצרים, כולל סדר וחריגים.",
+  "lang.useBrowser": "שימוש בשפת הדפדפן",
+  "lang.usingBrowser": "שפת הדפדפן (נוכחית)"
 }

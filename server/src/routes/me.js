@@ -41,6 +41,17 @@ me.get("/", async (c) => {
   });
 });
 
+const LANGS = new Set(["he", "en", "es", "ru", "it"]);
+
+/** Saves the account's explicit language, or clears it (null = follow the browser). */
+me.put("/language", requireUser, bodyLimit({ maxSize: 1024 }), async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const lang = body?.lang ?? null;
+  if (lang !== null && !LANGS.has(lang)) return c.json({ error: "invalid_lang" }, 400);
+  await sql`UPDATE users SET preferred_lang = ${lang} WHERE id = ${c.get("user").id}`;
+  return c.json({ preferredLang: lang });
+});
+
 /** The user's own payment history (charges that went through or were declined). */
 me.get("/payments", requireUser, async (c) => {
   const rows = await sql`

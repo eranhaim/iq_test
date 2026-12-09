@@ -1,10 +1,14 @@
 import { Suspense, lazy, useEffect, useRef } from "react";
-import { Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import {
   I18nProvider,
   SUPPORTED_LANGS,
   DEFAULT_LANG,
+  prefixFor,
 } from "./i18n/I18nProvider";
+import { resolveLanguage } from "./i18n/negotiate";
+import { getLocalLanguage } from "./i18n/preference";
+import { useAuth } from "./auth/AuthProvider";
 import { track } from "./api";
 import Home from "./pages/Home";
 import AssessmentPage from "./assessment/AssessmentPage";
@@ -20,10 +24,36 @@ const ReportPage = lazy(() => import("./assessment/ReportPage"));
 // Premium training is only downloaded by people who open it.
 const PremiumApp = lazy(() => import("./premium/PremiumApp"));
 
+/**
+ * Language detection on the page load's first URL (React Router gives that
+ * entry the key "default"), when it has no language prefix: account
+ * preference, then this browser's explicit choice, then the browser
+ * languages decide. A URL with a prefix is itself a choice and is never
+ * redirected, and neither is any later navigation.
+ */
+function useDetectedLanguage(hasPrefix, isFirstEntry) {
+  const { loading, user } = useAuth();
+  if (hasPrefix || !isFirstEntry) return { ready: true, lang: null };
+  if (loading) return { ready: false, lang: null };
+  const { lang } = resolveLanguage({
+    account: user?.preferred_lang,
+    local: getLocalLanguage(),
+    browser: typeof navigator !== "undefined" ? navigator.languages : [],
+  });
+  return { ready: true, lang: lang === DEFAULT_LANG ? null : lang };
+}
+
 /** Picks the language from the URL (/he/..., /es/...; none = English) */
 function LocaleShell() {
-  const { lang = DEFAULT_LANG } = useParams();
+  const params = useParams();
+  const { pathname, search, hash, key } = useLocation();
+  const detected = useDetectedLanguage(!!params.lang, key === "default");
+  const lang = params.lang ?? DEFAULT_LANG;
   if (!SUPPORTED_LANGS.includes(lang)) return <NotFound />;
+  if (!detected.ready) return null;
+  if (detected.lang) {
+    return <Navigate replace to={`${prefixFor(detected.lang)}${pathname === "/" ? "" : pathname}${search}${hash}`} />;
+  }
   return (
     <I18nProvider lang={lang}>
       <Outlet />

@@ -538,5 +538,7 @@
   "game.dockScan.symbol.hollowCircle": "cerchio vuoto",
   "game.dockScan.symbol.hollowTriangle": "triangolo vuoto",
   "game.dockScan.symbol.stripedCircle": "cerchio a righe",
-  "game.dockScan.symbol.stripedTriangle": "triangolo a righe"
+  "game.dockScan.symbol.stripedTriangle": "triangolo a righe",
+  "lang.useBrowser": "Usa la lingua del mio browser",
+  "lang.usingBrowser": "Lingua del browser (attuale)"
 }

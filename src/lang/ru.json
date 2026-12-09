@@ -538,5 +538,7 @@
   "game.dockScan.symbol.hollowCircle": "контурный круг",
   "game.dockScan.symbol.hollowTriangle": "контурный треугольник",
   "game.dockScan.symbol.stripedCircle": "полосатый круг",
-  "game.dockScan.symbol.stripedTriangle": "полосатый треугольник"
+  "game.dockScan.symbol.stripedTriangle": "полосатый треугольник",
+  "lang.useBrowser": "Язык моего браузера",
+  "lang.usingBrowser": "Язык браузера (текущий)"
 }
