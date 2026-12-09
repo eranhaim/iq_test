@@ -3,11 +3,13 @@
  * daily workouts' texts and the five strategy articles. Game texts use i18n
  * keys (`game.{id}.*`, English fallback here); articles are whole content
  * units per language with a shared id and an update date (the spec's model),
- * falling back to English for languages without a translation yet.
+ * with Spanish, Russian and Italian texts in articleTranslations.js.
  *
  * Nothing here claims an IQ gain or a general cognitive improvement: the games
  * measure performance in the game itself.
  */
+
+import { ARTICLE_TRANSLATIONS } from "./articleTranslations.js";
 
 export const CATEGORIES = [
   { id: "memory", en: "Memory" },
@@ -238,8 +240,11 @@ export const ARTICLES = [
 /** What the scores mean, shown on the Learn page. */
 export const MEASUREMENT_NOTE = {
   he: "הציונים מתארים ביצוע בתרגיל המסוים, ברמה ובתנאים שבהם שיחקתם. שיפור במשחק אינו מעיד על שינוי ב־IQ או ביכולת קוגניטיבית כללית. בניסוי מבוקר של אימון קוגניטיבי ממוחשב, המשתתפים השתפרו במשימות שתורגלו, בלי השפעה מובחנת על מדדים אחרים.",
+  es: "Las puntuaciones describen tu desempeño en un ejercicio concreto, en el nivel y las condiciones en que jugaste. Mejorar en un juego no indica un cambio en el CI ni en la capacidad cognitiva general. En un ensayo controlado de entrenamiento cognitivo por ordenador, los participantes mejoraron en las tareas que practicaron, sin un efecto claro en otras medidas.",
+  ru: "Результаты описывают ваши действия в конкретном упражнении, на том уровне и в тех условиях, в которых вы играли. Улучшение в игре не говорит об изменении IQ или общих когнитивных способностей. В контролируемом исследовании компьютерных когнитивных тренировок участники улучшили результаты в тех заданиях, которые тренировали, без отчётливого эффекта на другие показатели.",
+  it: "I punteggi descrivono il tuo rendimento in un esercizio specifico, al livello e nelle condizioni in cui hai giocato. Migliorare in un gioco non indica un cambiamento del QI o delle capacità cognitive generali. In uno studio controllato sull'allenamento cognitivo al computer, i partecipanti sono migliorati nei compiti praticati, senza un effetto distinto su altre misure.",
   en: "Scores describe your performance in a particular exercise, at the level and under the conditions you played. Getting better at a game does not show a change in IQ or in general cognitive ability. In a controlled trial of computerised cognitive training, participants improved on the tasks they practised, without a distinct effect on other measures.",
   source: { label: "Kable et al., No Effect of Commercial Cognitive Training on Brain Activity, Choice Behavior, or Cognitive Performance (2017)", url: "https://pubmed.ncbi.nlm.nih.gov/28694338/" },
 };
 
-export const articleText = (article, lang) => article[lang] ?? article.en;
+export const articleText = (article, lang) => article[lang] ?? ARTICLE_TRANSLATIONS[article.id]?.[lang] ?? article.en;

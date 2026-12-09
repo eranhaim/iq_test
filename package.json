@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server.js",
-    "check:bundle": "node scripts/check-bundle.mjs"
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs --strict"
   },
   "dependencies": {
     "react": "^19.3.1",

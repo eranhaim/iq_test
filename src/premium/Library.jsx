@@ -165,9 +165,6 @@ export function GameDetail() {
           </p>
         )}
       </section>
-      {lang !== "en" && lang !== "he" && (
-        <p className="tr-small tr-muted">{t("i18n.premiumEnglish", "Some training texts are only available in English and Hebrew for now.")}</p>
-      )}
     </div>
   );
 }
