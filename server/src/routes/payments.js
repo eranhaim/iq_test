@@ -3,7 +3,8 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { handlePaymentEvent, handleSubscriptionEvent } from "../billing/subscriptions.js";
 import { config } from "../config.js";
-import { InvalidNotification, providerByName } from "../payments/index.js";
+import { sql } from "../db.js";
+import { InvalidNotification, PaymentOutcomeUnknown, providerByName } from "../payments/index.js";
 import {
   newProviderSubscription,
   newToken,
@@ -20,16 +21,59 @@ export async function processNotification(providerName, { rawBody, headers, quer
   if (!provider) return { status: 404, result: "unknown_provider" };
   let event;
   try {
-    event = provider.parseNotification({ rawBody, headers, query });
+    // Runs outside any transaction: an adapter may call its provider here.
+    event = await provider.parseNotification({ rawBody, headers, query }, { findCheckout });
   } catch (err) {
     if (err instanceof InvalidNotification) return { status: 400, result: "invalid_notification" };
+    if (err instanceof PaymentOutcomeUnknown) return recordUnknownOutcome(providerName, rawBody, query, err);
     throw err;
   }
+  if (event.type === "ignored") return { status: 200, result: "ignored", reason: event.reason };
   const outcome = event.type.startsWith("subscription_")
     ? await handleSubscriptionEvent(provider, event)
     : await handlePaymentEvent(provider, event);
   return { status: 200, ...outcome };
 }
+
+async function findCheckout(ref) {
+  const [row] = await sql`
+    SELECT ref, provider, status, amount_minor, currency, lang, visitor_id, user_id FROM checkouts WHERE ref = ${ref}`;
+  return row ?? null;
+}
+
+/**
+ * A charge was attempted and its answer lost. If the checkout got paid by a
+ * concurrent callback meanwhile, nothing is wrong; otherwise an event is
+ * recorded for manual reconciliation with the provider.
+ */
+async function recordUnknownOutcome(providerName, rawBody, query, err) {
+  const ref = String(query.ref || "").match(/IQ-[A-Z0-9]{8}/)?.[0] ?? null;
+  const checkout = ref ? await findCheckout(ref) : null;
+  if (checkout?.status === "paid") return { status: 200, result: "ignored", reason: "settled_concurrently" };
+  await sql`
+    INSERT INTO events (visitor_id, user_id, name, props)
+    VALUES (${checkout?.visitor_id ?? "system"}, ${checkout?.user_id ?? null}, 'payment_outcome_unknown',
+            ${sql.json({ provider: providerName, ref, error: err.message.slice(0, 300) })})`;
+  console.error(`payment outcome unknown (${providerName}, ${ref}): ${err.message}`);
+  return { status: 502, result: "outcome_unknown" };
+}
+
+// Tranzila sends the buyer back here (GET or POST, success or failure). The
+// callback is processed like a notification, then the buyer goes to the
+// site's return page, which shows the status from the database.
+payments.on(["GET", "POST"], "/tranzila/return", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
+  const rawBody = c.req.method === "POST" ? await c.req.text() : "";
+  const headers = Object.fromEntries([...c.req.raw.headers].map(([k, v]) => [k.toLowerCase(), v]));
+  const query = c.req.query();
+  const { result } = await processNotification("tranzila", { rawBody, headers, query });
+  if (result === "invalid_notification" || result === "unknown_provider") {
+    return c.text("This payment link is not valid.", 400);
+  }
+  const ref = String(query.ref).match(/IQ-[A-Z0-9]{8}/)?.[0];
+  const checkout = ref ? await findCheckout(ref) : null;
+  const prefix = checkout && checkout.lang !== "en" ? `/${checkout.lang}` : "";
+  return c.redirect(`${config.siteUrl}${prefix}/checkout/return?ref=${ref}`, 303);
+});
 
 payments.post("/:provider/notify", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
   const rawBody = await c.req.text();

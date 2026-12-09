@@ -16,6 +16,23 @@ const ERRORS = {
  * length, the monthly price and its first date, and how to cancel. Prices
  * and dates come from the server. No timers, no reviews, no discounts.
  */
+/** Opens the provider's hosted payment page; some providers expect a POSTed form. */
+function goToProvider({ url, method = "GET", fields = {} }) {
+  if (method !== "POST") return window.location.assign(url);
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = url;
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = String(value);
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
+}
+
 export default function Checkout({ getAttemptId }) {
   const { t, lang } = useI18n();
   const { plan, error: planError } = usePlan();
@@ -50,7 +67,7 @@ export default function Checkout({ getAttemptId }) {
         method: "POST",
         body: { attemptId, lang, consent: { accepted: true, termsVersion: plan.termsVersion } },
       });
-      window.location.assign(redirect.url);
+      goToProvider(redirect);
     } catch (err) {
       const [key, fallback] = ERRORS[err.code] || [
         "post.checkout.unavailable",

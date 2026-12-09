@@ -443,15 +443,25 @@ async function claimDueRenewal(now) {
       VALUES (${sub.user_id}, ${sub.id}, ${sub.provider}, ${sub.renewal_amount_minor}, ${sub.currency},
               'pending', 'renewal', ${idempotencyKey}, ${now}, ${now})
       ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-      RETURNING id, status`;
+      RETURNING id, status, created_at`;
     if (!payment) {
-      [payment] = await tx`SELECT id, status FROM payments WHERE idempotency_key = ${idempotencyKey}`;
+      [payment] = await tx`SELECT id, status, created_at FROM payments WHERE idempotency_key = ${idempotencyKey}`;
     }
     await tx`
       UPDATE subscriptions SET charging_payment_id = ${payment.status === "pending" ? payment.id : null},
         next_charge_at = ${new Date(now.getTime() + PLAN.uncertainRetryMs)}, updated_at = ${now}
       WHERE id = ${sub.id}`;
     if (payment.status !== "pending") return { outcome: "already_processed" };
+    // A provider dedupes a key only for a while. Past that, sending it again
+    // could charge twice, so the attempt waits for manual reconciliation.
+    if (provider.idempotencyWindowMs && now - payment.created_at > provider.idempotencyWindowMs) {
+      await systemEvent(tx, {
+        userId: sub.user_id,
+        name: "renewal_needs_reconciliation",
+        props: { paymentId: payment.id, idempotencyKey },
+      });
+      return { outcome: "needs_reconciliation" };
+    }
     return {
       subscriptionId: sub.id,
       paymentId: payment.id,
@@ -657,7 +667,7 @@ async function processAutoRefunds(now) {
 export async function runBilling(now = clock.now()) {
   const summary = {
     reminders: 0, ended: 0, renewed: 0, failed: 0, expired: 0, uncertain: 0,
-    refunded: 0, providerCancels: 0, reconciled: 0,
+    refunded: 0, providerCancels: 0, reconciled: 0, needsReconciliation: 0,
   };
 
   // 1. Reminder before the first renewal.
@@ -706,6 +716,7 @@ export async function runBilling(now = clock.now()) {
     else if (outcome === "failed_will_retry") summary.failed += 1;
     else if (outcome === "failed_expired" || outcome === "expired_no_method") summary.expired += 1;
     else if (outcome === "uncertain") summary.uncertain += 1;
+    else if (outcome === "needs_reconciliation") summary.needsReconciliation += 1;
   }
 
   // 4. Provider-managed subscriptions cancelled here but not yet at the provider.

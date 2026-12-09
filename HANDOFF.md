@@ -64,7 +64,7 @@ Languages: English (default, written in the source), Hebrew (RTL), Spanish, Russ
    ```
    If a Cloudflare Git integration (Workers Builds) is connected to this repo, a push to `main` may deploy by itself. Check the Cloudflare dashboard before you deploy by hand.
 4. **Test the full flow locally** with the mock provider (see [`docs/billing.md`](docs/billing.md)), then in production once a real provider exists. Sign in with an address in `ADMIN_EMAILS` and open `/admin`.
-5. **Choose and integrate a real payment provider** behind the interface in [`server/src/payments/index.js`](server/src/payments/index.js) (Allpay is one option to evaluate; UPay is not required). It must support signed notifications and tokenized merchant-initiated charges; see [`docs/billing.md`](docs/billing.md).
+5. **Finish Tranzila** (chosen 2026-12-09): the adapter exists ([`docs/payments-tranzila.md`](docs/payments-tranzila.md)) but has only run against a local stand-in. Terminal set-up, open questions to Tranzila, then a test-terminal run.
 6. **Fix `www.iqsona.com`** (DNS record or redirect to the apex).
 7. Smaller items in section 9.
 
@@ -247,7 +247,7 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 
 ## 9. Known issues and gaps
 
-- **No real payment provider.** Billing works end to end with the mock only. Choosing and integrating one (Allpay is one option to evaluate) is the next payment step; see `docs/billing.md` for what it must support.
+- **Tranzila not yet run for real.** The adapter is tested against a stand-in built from Tranzila's documentation; see `docs/payments-tranzila.md` for what must be confirmed.
 - **Emails have no real transport.** `email_outbox` tracks queued/sending/accepted/failed/abandoned and `server/src/email/delivery.js` retries with backoff, but only a mock transport exists (runs outside production). Production emails stay `queued` until a real transport is added.
 - **Premium training: open decisions** (from the spec): calibrate the five levels with pilot data, decide the puzzle pool size, confirm what stays accessible after premium ends (today: history readable, play locked), and match the palette and fonts to real brand assets. Spanish, Russian and Italian premium translations are missing. See [`docs/premium.md`](docs/premium.md).
 - **`q36`** has no art and no correct answer; it shows a placeholder and is not scored.
@@ -255,7 +255,7 @@ Schema in [`server/migrations/`](server/migrations/): `users`, `login_codes`, `s
 - **The old answer key is public** (git history and old bundles). New attempts use the private reasoning assessment instead; the legacy endpoint answers 410. Old IQ attempts stay stored and are shown as from the earlier version.
 - **The "calculating" screen** is a timed animation, not real work; the owner should decide whether to keep it.
 - **`www.iqsona.com`** did not respond.
-- No lint or CI yet. Tests: `cd server && npm test` (189), `npm run test:e2e` (7 Playwright tests on a throwaway backend).
+- No lint or CI yet. Tests: `cd server && npm test` (201), `npm run test:e2e` (7 Playwright tests on a throwaway backend).
 
 ---
 

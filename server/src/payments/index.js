@@ -1,8 +1,7 @@
 /**
  * Payment providers. Billing code talks only to this interface, so the
  * provider can be chosen (or changed) without touching checkout, renewals or
- * cancellation. A real adapter (for example Allpay, under evaluation, not
- * confirmed) goes next to mock.js and is registered below.
+ * cancellation. Real adapter: tranzila.js (Tranzila, chosen 2026-12-09).
  *
  * Interface (all amounts in minor units, e.g. agorot):
  *
@@ -51,15 +50,24 @@
  *     Must succeed before the provider stops charging; we retry until it does,
  *     and refund any renewal that arrives after the member cancelled.
  *
+ * Optional:
+ *   idempotencyWindowMs: how long the provider dedupes a key. Billing never
+ *     re-sends a renewal with the same key once its first attempt is older.
+ *   parseNotification may be async and receives a second argument
+ *     { findCheckout(ref) }; it may return { type: "ignored" }, and may throw
+ *     PaymentOutcomeUnknown when it charged and lost the answer.
+ *
  * No provider is ever called inside a database transaction (see
  * server/src/billing/subscriptions.js).
  */
 import { config } from "../config.js";
 import { mockManagedProvider, mockProvider } from "./mock.js";
+import { tranzilaFromConfig } from "./tranzila.js";
 
-export { InvalidNotification } from "./errors.js";
+export { InvalidNotification, PaymentOutcomeUnknown } from "./errors.js";
 
 const PROVIDERS = { mock: mockProvider, mock_managed: mockManagedProvider };
+let tranzila;
 
 /** The provider for new checkouts, or null when none is configured. */
 export function checkoutProvider() {
@@ -68,6 +76,7 @@ export function checkoutProvider() {
 
 /** The provider by name (for notifications and renewals of existing subscriptions). */
 export function providerByName(name) {
+  if (name === "tranzila") return (tranzila ??= tranzilaFromConfig());
   const provider = PROVIDERS[name];
   if (!provider) return null;
   if (name.startsWith("mock") && config.isProd) return null;
