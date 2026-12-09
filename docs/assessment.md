@@ -76,7 +76,7 @@ kept only so the scoring tests can check the old answer key.
 
 ## Not done / open
 
-- The bank is `draft_pending_native_review_and_validation`: native review of
+- The bank is marked as a draft awaiting native review and validation: native review of
   the translated items and a pilot with psychometric analysis are needed
   before any claim beyond "pilot".
 - Difficulty is not used for ordering or scoring.
